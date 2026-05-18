@@ -1,0 +1,35 @@
+.git/
+.gitignore
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.log
+.env
+.env.local
+.dockerignore
+Dockerfile
+
+# IDE / OS
+.claude/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Stray dev artefacts
+C:UsersJosem*
+*.tmp
+
+# Tests + docs aren't needed at runtime (kept in the repo, just not the image)
+tests/
+docs/
+process_safety_trust_layer_spec.md
+CHANGELOG.md
+
+# Pre-built Windows binary (rebuilt for linux/amd64 by the build stage)
+lobstertrap/upstream/lobstertrap.exe
+lobstertrap/upstream/lobstertrap
+
+# Windows-only data
+data/

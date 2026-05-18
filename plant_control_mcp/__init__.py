@@ -1,0 +1,2 @@
+"""Plant control MCP package."""
+

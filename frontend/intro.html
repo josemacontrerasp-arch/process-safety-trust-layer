@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Process Safety Trust Layer — Intro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+    <style>
+      /* =====================================================================
+         Intro animation — 16-second boot sequence.
+         Four sequential scenes; each owns the stage alone (no cross-fade overlap).
+         Pure CSS keyframes. Press R to replay between takes.
+
+         Timeline:
+           0.0 -  4.0 s   Scene 1 — brand glyph + title + subtitle
+           4.0 -  9.0 s   Scene 2 — boot checklist
+           9.0 - 11.5 s   Scene 3 — OPERATOR ARMED banner
+          11.5 - 16.0 s   Scene 4 — topology diagram
+         ===================================================================== */
+      /* Palette mirrors the dashboard's "control room" dark theme so an
+         intro→dashboard cut while the dashboard is in dark mode is seamless.
+         When the dashboard is in light mode, a final body-bg fade to white
+         (see @keyframes intro-bg below) eases the transition. */
+      :root {
+        --bg: #0b1320;          /* dashboard --workspace, night mode */
+        --bg-2: #11192b;        /* dashboard --panel */
+        --panel: #11192b;
+        --hairline: #1f2a40;    /* dashboard --hairline */
+        --hairline-2: #2b3a55;  /* dashboard --hairline-strong */
+        --text: #d9e2ee;
+        --text-2: #94a3b8;
+        --text-3: #6b7d96;
+        --accent: #7eb6ff;
+        --accent-2: #4fa6ff;
+        --safe: #34d399;
+        --warn: #fbbf24;
+        --danger: #f87171;
+        --grid: rgba(126, 182, 255, 0.05);
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", system-ui, sans-serif;
+        overflow: hidden;
+      }
+      /* End-of-intro fade: body background slides from night-mode blue to
+         white over the last 1.2 s. Gives the editor 0.4 s of pure white to
+         cut on so the transition into the (light-mode) dashboard is a
+         crossfade in time, not a hard slam. */
+      body {
+        animation: intro-bg 16s linear forwards;
+      }
+      @keyframes intro-bg {
+        0%   { background: var(--bg); }
+        92%  { background: var(--bg); }      /* 14.72 s */
+        99%  { background: #ffffff; }        /* 15.84 s */
+        100% { background: #ffffff; }
+      }
+      body::before {
+        content: "";
+        position: fixed; inset: 0;
+        background-image:
+          linear-gradient(var(--grid) 1px, transparent 1px),
+          linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+        background-size: 32px 32px;
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      body::after {
+        content: "";
+        position: fixed; inset: 0;
+        background: linear-gradient(180deg, transparent 49%, rgba(126,182,255,0.04) 50%, transparent 51%);
+        background-size: 100% 4px;
+        animation: scan 6s linear infinite;
+        pointer-events: none;
+      }
+      @keyframes scan {
+        0% { transform: translateY(0); }
+        100% { transform: translateY(4px); }
+      }
+
+      /* Stage: each scene is a full-screen frame that gets its own time slot.
+         Strictly sequential — no two scenes are ever visible together. */
+      .stage { position: relative; height: 100vh; }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        animation-fill-mode: forwards;
+      }
+
+      /* ---------- Scene 1: brand glyph + title — 0 → 4 s ---------- */
+      .scene.s1 { animation: scene-on-off 4s 0.0s ease both; }
+      .s1-content {
+        display: flex; flex-direction: column;
+        align-items: center; gap: 22px;
+      }
+      .brand-glyph { width: 92px; height: 92px; }
+      .brand-glyph svg { width: 100%; height: 100%; display: block; }
+      .brand-glyph .gl-stroke {
+        stroke: var(--accent);
+        stroke-width: 2.5;
+        fill: none;
+        stroke-dasharray: 360;
+        stroke-dashoffset: 360;
+        animation: draw 1.2s 0.2s ease-out forwards;
+      }
+      .brand-glyph .gl-dot {
+        opacity: 0;
+        animation: glow-in 600ms 1.3s ease-out forwards;
+      }
+      .brand-title {
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        max-width: 0;
+        animation: typewriter 1.1s 1.5s steps(28, end) forwards;
+      }
+      .brand-sub {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        color: var(--text-3);
+        text-transform: uppercase;
+        opacity: 0;
+        animation: fade-in 400ms 2.7s ease-out forwards;
+      }
+      .brand-sub .sep { color: var(--hairline-2); padding: 0 6px; }
+
+      /* ---------- Scene 2: boot checklist — 4 → 9 s ---------- */
+      .scene.s2 { animation: scene-on-off 5s 4.0s ease both; }
+      .checklist-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 14px;
+        color: var(--text-2);
+        text-align: left;
+        min-width: 520px;
+      }
+      .scene-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 0.24em;
+        color: var(--text-3);
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        text-align: center;
+      }
+      .check-line {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) 60px;
+        gap: 12px;
+        align-items: baseline;
+        opacity: 0;
+        animation-fill-mode: forwards;
+      }
+      .check-line .mark { color: var(--safe); }
+      .check-line .label { color: var(--text); }
+      .check-line .ok { color: var(--safe); text-align: right; font-weight: 600; }
+      /* Stagger inside the scene window 4.0–9.0 s.
+         Items start ticking 4.4 s, every 0.45 s → 7 items finish at 7.10 s. */
+      .check-line:nth-child(2) { animation: tick 350ms 4.40s ease-out forwards; }
+      .check-line:nth-child(3) { animation: tick 350ms 4.85s ease-out forwards; }
+      .check-line:nth-child(4) { animation: tick 350ms 5.30s ease-out forwards; }
+      .check-line:nth-child(5) { animation: tick 350ms 5.75s ease-out forwards; }
+      .check-line:nth-child(6) { animation: tick 350ms 6.20s ease-out forwards; }
+      .check-line:nth-child(7) { animation: tick 350ms 6.65s ease-out forwards; }
+      .check-line:nth-child(8) { animation: tick 350ms 7.10s ease-out forwards; }
+
+      /* ---------- Scene 3: OPERATOR ARMED — 9 → 11.5 s ---------- */
+      .scene.s3 { animation: scene-on-off 2.5s 9.0s ease both; }
+      .armed-card {
+        display: flex; flex-direction: column;
+        align-items: center; gap: 16px;
+      }
+      .armed-banner {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 38px;
+        font-weight: 700;
+        letter-spacing: 0.28em;
+        color: var(--safe);
+        padding: 22px 44px;
+        border: 1px solid var(--safe);
+        background: rgba(52, 211, 153, 0.06);
+        box-shadow:
+          0 0 36px rgba(52, 211, 153, 0.2) inset,
+          0 0 28px rgba(52, 211, 153, 0.28);
+        position: relative;
+      }
+      .armed-banner::before,
+      .armed-banner::after {
+        content: "";
+        position: absolute;
+        width: 20px; height: 20px;
+        border: 2px solid var(--safe);
+      }
+      .armed-banner::before { top: -7px; left: -7px; border-right: none; border-bottom: none; }
+      .armed-banner::after { bottom: -7px; right: -7px; border-left: none; border-top: none; }
+      .armed-sub {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        color: var(--safe);
+        text-transform: uppercase;
+        opacity: 0.85;
+      }
+
+      /* ---------- Scene 4: topology diagram — 11.5 → 16 s ---------- */
+      .scene.s4 { animation: scene-on-off 4.5s 11.5s ease both; }
+      .arch-content {
+        display: flex; flex-direction: column;
+        align-items: center; gap: 22px;
+      }
+      .arch-svg { width: 880px; max-width: 92vw; height: 240px; }
+      .arch-svg .box {
+        fill: var(--panel);
+        stroke: var(--hairline-2);
+        stroke-width: 1.5;
+      }
+      .arch-svg .box-accent { stroke: var(--accent); }
+      .arch-svg .box-safe   { stroke: var(--safe); }
+      .arch-svg .box-warn   { stroke: var(--warn); }
+      .arch-svg text {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11.5px;
+        fill: var(--text);
+      }
+      .arch-svg .box-sub {
+        font-size: 9.5px;
+        fill: var(--text-3);
+        letter-spacing: 0.08em;
+      }
+      .arch-svg .edge {
+        stroke: var(--accent);
+        stroke-width: 1.4;
+        fill: none;
+        stroke-dasharray: 6 4;
+        stroke-dashoffset: 240;
+        animation: draw-edge 600ms ease-out forwards;
+      }
+      .arch-svg .edge.e1 { animation-delay: 12.2s; }
+      .arch-svg .edge.e2 { animation-delay: 12.5s; }
+      .arch-svg .edge.e3 { animation-delay: 12.8s; }
+      .arch-svg .edge.e4 { animation-delay: 13.1s; }
+      .arch-svg .box-group {
+        opacity: 0;
+        animation: pop 350ms ease-out forwards;
+      }
+      .arch-svg .box-group.b1 { animation-delay: 11.8s; }
+      .arch-svg .box-group.b2 { animation-delay: 12.0s; }
+      .arch-svg .box-group.b3 { animation-delay: 12.2s; }
+      .arch-svg .box-group.b4 { animation-delay: 12.4s; }
+      .arch-svg .box-group.b5 { animation-delay: 12.6s; }
+      .arch-foot {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+        letter-spacing: 0.18em;
+        color: var(--text-3);
+        text-transform: uppercase;
+      }
+
+      /* ---------- Shared keyframes ---------- */
+      /* Each scene gets visible for the middle of its duration and fades in/out
+         at the edges. The visibility step prevents flicker between scenes. */
+      @keyframes scene-on-off {
+        0%   { opacity: 0; visibility: hidden; }
+        4%   { visibility: visible; }
+        10%  { opacity: 1; visibility: visible; }
+        88%  { opacity: 1; visibility: visible; }
+        100% { opacity: 0; visibility: hidden; }
+      }
+      @keyframes fade-in    { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes draw       { to { stroke-dashoffset: 0; } }
+      @keyframes glow-in    { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+      @keyframes typewriter { from { max-width: 0; } to { max-width: 540px; } }
+      @keyframes draw-edge  { to { stroke-dashoffset: 0; } }
+      @keyframes pop {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes tick {
+        from { opacity: 0; transform: translateX(-6px); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+
+      .replay-hint {
+        position: fixed;
+        bottom: 14px; right: 16px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--text-3);
+        opacity: 0.45;
+        letter-spacing: 0.08em;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+
+      <!-- Scene 1: brand glyph + title ........................... 0 → 4 s -->
+      <section class="scene s1">
+        <div class="s1-content">
+          <div class="brand-glyph">
+            <svg viewBox="0 0 92 92" aria-hidden="true">
+              <rect class="gl-stroke" x="12" y="12" width="68" height="68" />
+              <line class="gl-stroke" x1="12" y1="12" x2="80" y2="80" />
+              <line class="gl-stroke" x1="80" y1="12" x2="12" y2="80" />
+              <circle class="gl-dot" cx="46" cy="46" r="4.5" fill="#7eb6ff" />
+            </svg>
+          </div>
+          <div class="brand-title">PROCESS SAFETY TRUST LAYER</div>
+          <div class="brand-sub">
+            <span>v2.1.0</span><span class="sep">·</span>
+            <span>OPS WORKSTATION</span><span class="sep">·</span>
+            <span>HACKATHON EDITION</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 2: boot checklist .............................. 4 → 9 s -->
+      <section class="scene s2">
+        <div class="checklist-stack">
+          <div class="scene-label">SYSTEM INITIALIZATION</div>
+          <div class="check-line">
+            <span class="mark">[✓]</span>
+            <span class="label">CONNECTING TO LOBSTER TRAP PROXY</span>
+            <span class="ok">OK</span>
+          </div>
+          <div class="check-line">
+            <span class="mark">[✓]</span>
+            <span class="label">LOADING SAFETY-LIMITS REGISTRY</span>
+            <span class="ok">OK</span>
+          </div>
+          <div class="check-line">
+            <span class="mark">[✓]</span>
+            <span class="label">GEMINI 2.5 FLASH BACKEND</span>
+            <span class="ok">OK</span>
+          </div>
+          <div class="check-line">
+            <span class="mark">[✓]</span>
+            <span class="label">BOB PROMPTER MCP — STDIO LINK</span>
+            <span class="ok">OK</span>
+          </div>
+          <div class="check-line">
+            <span class="mark">[✓]</span>
+            <span class="label">SENSOR BRIDGE INITIALIZED</span>
+            <span class="ok">OK</span>
+          </div>
+          <div class="check-line">
+            <span class="mark">[✓]</span>
+            <span class="label">CATALOG · 3 PLANTS LOADED</span>
+            <span class="ok">OK</span>
+          </div>
+          <div class="check-line">
+            <span class="mark">[✓]</span>
+            <span class="label">SAFETY GATE · ARMED</span>
+            <span class="ok">OK</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 3: OPERATOR ARMED ............................. 9 → 11.5 s -->
+      <section class="scene s3">
+        <div class="armed-card">
+          <div class="armed-banner">OPERATOR ARMED</div>
+          <div class="armed-sub">All three safety layers active · awaiting input</div>
+        </div>
+      </section>
+
+      <!-- Scene 4: topology diagram ......................... 11.5 → 16 s -->
+      <section class="scene s4">
+        <div class="arch-content">
+          <div class="scene-label">SYSTEM TOPOLOGY · 3 SAFETY LAYERS</div>
+          <svg class="arch-svg" viewBox="0 0 880 240" aria-hidden="true">
+            <!-- Top row: Sensor Bridge -> Safety Supervisor -->
+            <g class="box-group b5">
+              <rect class="box box-warn" x="200" y="14" width="480" height="46" />
+              <text x="440" y="36" text-anchor="middle">SENSOR BRIDGE  →  SAFETY SUPERVISOR · GEMINI</text>
+              <text x="440" y="50" text-anchor="middle" class="box-sub">INDEPENDENT 2ND-LLM ADVISORY · NO TOOL ACCESS</text>
+            </g>
+            <!-- Bottom row: Operator -> Policy -> Lobster Trap -> Gemini -->
+            <g class="box-group b1">
+              <rect class="box box-accent" x="20" y="110" width="160" height="64" />
+              <text x="100" y="138" text-anchor="middle">OPERATOR</text>
+              <text x="100" y="156" text-anchor="middle" class="box-sub">GEMINI · TOOL-CALLING</text>
+            </g>
+            <g class="box-group b2">
+              <rect class="box box-safe" x="210" y="110" width="170" height="64" />
+              <text x="295" y="138" text-anchor="middle">POLICY GATE</text>
+              <text x="295" y="156" text-anchor="middle" class="box-sub">PYTHON MIRROR</text>
+            </g>
+            <g class="box-group b3">
+              <rect class="box box-warn" x="410" y="110" width="170" height="64" />
+              <text x="495" y="138" text-anchor="middle">LOBSTER TRAP</text>
+              <text x="495" y="156" text-anchor="middle" class="box-sub">DPI · GO PROXY</text>
+            </g>
+            <g class="box-group b4">
+              <rect class="box box-accent" x="610" y="110" width="150" height="64" />
+              <text x="685" y="138" text-anchor="middle">GEMINI 2.5</text>
+              <text x="685" y="156" text-anchor="middle" class="box-sub">CHAT COMPLETIONS</text>
+            </g>
+            <!-- Edges (drawn left to right) -->
+            <path class="edge e1" d="M180 142 L210 142" />
+            <path class="edge e2" d="M380 142 L410 142" />
+            <path class="edge e3" d="M580 142 L610 142" />
+            <path class="edge e4" d="M440 60 L440 110" />
+          </svg>
+          <div class="arch-foot">2 LLM AGENTS · 3 SAFETY LAYERS · 12 BACKEND-APPLICABLE VARIABLES</div>
+        </div>
+      </section>
+
+      <div class="replay-hint">press R to replay</div>
+    </main>
+    <script>
+      // R = replay for retakes. No other JS — the animation is pure CSS.
+      document.addEventListener("keydown", (e) => {
+        if (e.key && e.key.toLowerCase() === "r") location.reload();
+      });
+    </script>
+  </body>
+</html>

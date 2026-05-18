@@ -1,0 +1,1838 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>Process Safety Trust Layer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+    <style>
+      /* ============================================================
+         THEME TOKENS — light "operator workstation" / dark "control room"
+         ============================================================ */
+      :root[data-theme="light"] {
+        --surface: #eef1f6;
+        --workspace: #f5f7fa;
+        --panel: #ffffff;
+        --panel-2: #f1f4f8;
+        --panel-3: #e7ecf3;
+        --hairline: #c7ced8;
+        --hairline-strong: #9aa6b2;
+        --ribbon-bg: #e4e9f1;
+        --ribbon-fg: #1a2434;
+        --text: #111827;
+        --text-2: #3f4a5c;
+        --text-3: #6b7280;
+        --text-faint: #8a93a3;
+        --selection: #2563eb;
+        --selection-soft: #dbeafe;
+        --selection-tint: #eef5ff;
+        --accent: #1f5f9f;
+        --accent-2: #164a7a;
+        --safe: #16a34a;
+        --safe-bg: #ebf6ee;
+        --warn: #d97706;
+        --warn-bg: #fdf5e6;
+        --danger: #dc2626;
+        --danger-bg: #fdecec;
+        --demo: #6366f1;
+        --demo-bg: #ecedfb;
+        --actual-line: #2563eb;
+        --actual-dot: #2563eb;
+        --traj-line: #d97706;
+        --threshold-line: #dc2626;
+        --warning-line: #d97706;
+        --chart-bg: #fbfdff;
+        --grid: #d9e1ea;
+        --grid-strong: #a9b5c6;
+        --hatch: rgba(220, 38, 38, 0.18);
+        --hatch-stroke: rgba(220, 38, 38, 0.55);
+        --pill-bg: #ffffff;
+        --shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+        --row-stripe: #f7f9fc;
+        --row-hover: #eef5ff;
+        --tab-bg: #dde4ee;
+        --tab-active-bg: #ffffff;
+        --inset-fg: #4b5563;
+        --crosshair: rgba(37, 99, 235, 0.55);
+      }
+      :root[data-theme="dark"] {
+        --surface: #060b16;
+        --workspace: #0b1320;
+        --panel: #11192b;
+        --panel-2: #0d1525;
+        --panel-3: #0a1120;
+        --hairline: #1f2a40;
+        --hairline-strong: #2b3a55;
+        --ribbon-bg: #08101e;
+        --ribbon-fg: #d9e2ee;
+        --text: #d9e2ee;
+        --text-2: #a3b1c6;
+        --text-3: #7c8aa3;
+        --text-faint: #5b6a85;
+        --selection: #4fa6ff;
+        --selection-soft: #14233d;
+        --selection-tint: #0e1a30;
+        --accent: #7eb6ff;
+        --accent-2: #4fa6ff;
+        --safe: #34d399;
+        --safe-bg: #0e2419;
+        --warn: #fbbf24;
+        --warn-bg: #2a1f08;
+        --danger: #f87171;
+        --danger-bg: #2a0f12;
+        --demo: #a5b4fc;
+        --demo-bg: #181a3a;
+        --actual-line: #cdf564;
+        --actual-dot: #d4f96b;
+        --traj-line: #fbbf24;
+        --threshold-line: #f87171;
+        --warning-line: #fbbf24;
+        --chart-bg: #07101f;
+        --grid: #162236;
+        --grid-strong: #2a3855;
+        --hatch: rgba(248, 113, 113, 0.18);
+        --hatch-stroke: rgba(248, 113, 113, 0.6);
+        --pill-bg: #0d1525;
+        --shadow: 0 0 0 1px rgba(255, 255, 255, 0.02);
+        --row-stripe: #0e1626;
+        --row-hover: #15203a;
+        --tab-bg: #0a1020;
+        --tab-active-bg: #11192b;
+        --inset-fg: #94a3b8;
+        --crosshair: rgba(79, 166, 255, 0.6);
+      }
+
+      /* ============================================================
+         BASE
+         ============================================================ */
+      * { box-sizing: border-box; }
+      /* Lock the page to the viewport: only inner panels (tree-body,
+         workspace-body, chat-log, sensor-panel body, log-panel, etc.)
+         scroll. Without overflow: hidden on the outer containers, a tall
+         left pane (data browser with all sensors expanded) was making the
+         whole page scroll, pushing the status bar into the middle of the
+         viewport. */
+      html, body { height: 100%; overflow: hidden; }
+      body {
+        margin: 0;
+        background: var(--surface);
+        color: var(--text);
+        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+        font-size: 12.5px;
+        line-height: 1.4;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        font-feature-settings: "tnum", "cv11";
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; background: none; border: 0; padding: 0; }
+      button:disabled, input:disabled, select:disabled, textarea:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+      .mono, .unit-code, .value, pre, .ts, .num,
+      .scada-log, .event-row, .audit-row,
+      .strip-recorder text {
+        font-family: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+        font-feature-settings: "zero", "ss01";
+      }
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: var(--hairline); border: 2px solid transparent; background-clip: padding-box; }
+      ::-webkit-scrollbar-thumb:hover { background: var(--hairline-strong); border: 2px solid transparent; background-clip: padding-box; }
+
+      /* ============================================================
+         APP SHELL
+         ============================================================ */
+      .app-shell {
+        height: 100vh;
+        display: grid;
+        grid-template-rows: 30px 26px 1fr 24px;
+        background: var(--surface);
+        overflow: hidden;        /* clip anything that tries to grow past the viewport */
+        min-height: 0;
+      }
+      /* Every grid track is bounded by the 1fr split — without min-height: 0
+         on the main-layout the data-browser's content (tall sensor tree) used
+         to push the entire row taller than its grid track and force a body
+         scroll. */
+      .main-layout, .pane { min-height: 0; min-width: 0; }
+
+      /* ----- Header ribbon (single line, compact) ----- */
+      .top-ribbon {
+        background: var(--ribbon-bg);
+        border-bottom: 1px solid var(--hairline-strong);
+        display: flex;
+        align-items: stretch;
+        min-height: 32px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px 0 10px;
+        border-right: 1px solid var(--hairline);
+        color: var(--ribbon-fg);
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        font-size: 12px;
+      }
+      .brand .glyph {
+        width: 14px; height: 14px;
+        background:
+          linear-gradient(45deg, transparent 46%, var(--accent) 46%, var(--accent) 54%, transparent 54%),
+          linear-gradient(135deg, transparent 46%, var(--accent) 46%, var(--accent) 54%, transparent 54%);
+        border: 1px solid var(--accent);
+      }
+      .brand .brand-mark { font-family: "JetBrains Mono", monospace; color: var(--text-2); font-size: 10.5px; padding-left: 2px; border-left: 1px solid var(--hairline); margin-left: 2px; padding-right: 0; }
+      .ribbon-fill { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 8px; overflow: hidden; }
+      /* Pills stay on a single line. If they don't fit, the row scrolls
+         horizontally rather than wrapping (which used to push pills above
+         the ribbon edge and clip them). */
+      .ribbon-pills {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      /* Slim scrollbar; the track is transparent so it doesn't show as a
+         pale block under the ribbon. The thumb is a translucent overlay
+         that reads cleanly on both light and dark backgrounds without an
+         explicit dark-theme override. */
+      .ribbon-pills { scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent; }
+      .ribbon-pills::-webkit-scrollbar { height: 4px; background: transparent; }
+      .ribbon-pills::-webkit-scrollbar-track { background: transparent; }
+      .ribbon-pills::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--text) 22%, transparent);
+        border-radius: 4px;
+      }
+      .ribbon-pills:hover::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--text) 40%, transparent);
+      }
+      .ribbon-pills .pill { flex: 0 0 auto; }
+      .ribbon-actions { display: flex; align-items: center; gap: 6px; padding-right: 8px; }
+      .ribbon-divider { width: 1px; align-self: stretch; background: var(--hairline); margin: 4px 4px; }
+
+      /* Status pills with live colored dot */
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 20px;
+        padding: 0 8px;
+        background: var(--pill-bg);
+        border: 1px solid var(--hairline);
+        color: var(--text-2);
+        font-size: 11px;
+        font-weight: 500;
+        white-space: nowrap;
+        letter-spacing: 0.01em;
+      }
+      .pill::before {
+        content: "";
+        width: 6px; height: 6px; border-radius: 50%;
+        background: var(--text-faint);
+        box-shadow: 0 0 0 1px rgba(0,0,0,0.04);
+      }
+      .pill.live::before     { background: var(--safe); box-shadow: 0 0 0 2px color-mix(in srgb, var(--safe) 25%, transparent); }
+      .pill.preview::before  { background: var(--warn); }
+      .pill.demo::before     { background: var(--demo); }
+      .pill.unsafe::before, .pill.danger::before { background: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 25%, transparent); }
+      .pill.idle::before     { background: var(--text-faint); }
+      .pill.live    { color: var(--text); }
+      .pill.unsafe  { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--hairline)); }
+
+      /* ----- Subtoolbar (second strip) ----- */
+      .subtoolbar {
+        display: flex;
+        align-items: stretch;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--hairline);
+        height: 26px;
+        font-size: 11.5px;
+        color: var(--text-2);
+      }
+      .subtoolbar-context {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px;
+        border-right: 1px solid var(--hairline);
+        min-width: 0;
+        overflow: hidden;
+      }
+      .subtoolbar-context .ctx-key { color: var(--text-3); text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; }
+      .subtoolbar-context .ctx-val { color: var(--text); font-weight: 600; }
+      .subtoolbar-actions { display: flex; align-items: stretch; gap: 0; margin-left: auto; }
+      .subtoolbar-actions .btn { border-left: 1px solid var(--hairline); border-radius: 0; height: 100%; padding: 0 10px; }
+      .subtoolbar-actions .btn:last-child { border-right: 0; }
+
+      /* ----- Buttons (instrument-grade, square corners) ----- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 20px;
+        padding: 0 9px;
+        background: var(--panel);
+        border: 1px solid var(--hairline-strong);
+        color: var(--text);
+        font-size: 11.5px;
+        font-weight: 500;
+        white-space: nowrap;
+        border-radius: 0;
+      }
+      .btn:hover:not(:disabled) {
+        background: var(--selection-tint);
+        border-color: var(--selection);
+        color: var(--selection);
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent-2);
+        color: #fff;
+      }
+      .btn.primary:hover:not(:disabled) { background: var(--accent-2); color: #fff; }
+      .btn.danger {
+        background: var(--danger-bg);
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+      .btn.danger:hover:not(:disabled) {
+        background: var(--danger); color: #fff;
+      }
+      .btn.subtle { border-color: var(--hairline); color: var(--text-2); background: transparent; }
+      .btn.subtle:hover:not(:disabled) { background: var(--panel-2); border-color: var(--hairline-strong); color: var(--text); }
+      .btn .ext-badge {
+        display: inline-flex;
+        align-items: center; justify-content: center;
+        height: 14px; min-width: 14px; padding: 0 3px;
+        background: var(--warn); color: #1a1308;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9.5px; font-weight: 700;
+        letter-spacing: 0.04em;
+        border: 1px solid color-mix(in srgb, var(--warn) 60%, #000 0%);
+      }
+      .btn .kbd { font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--text-3); }
+      .ribbon-btn {
+        height: 22px;
+        padding: 0 8px;
+        font-size: 11px;
+      }
+
+      /* ============================================================
+         MAIN LAYOUT — left tree | center workspace | right rail
+         ============================================================ */
+      .main-layout {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr) 360px;
+        gap: 1px;
+        background: var(--hairline-strong);
+        border-bottom: 1px solid var(--hairline-strong);
+      }
+      .pane { background: var(--panel); min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+      .pane-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        height: 26px;
+        padding: 0 10px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--hairline);
+        color: var(--text);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .pane-header .meta { color: var(--text-3); font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 11px; }
+
+      /* ============================================================
+         LEFT — DATA BROWSER (plant tree)
+         ============================================================ */
+      .data-browser { }
+      .browser-filter {
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--hairline);
+        background: var(--panel);
+      }
+      .browser-filter input {
+        width: 100%;
+        height: 22px;
+        background: var(--panel-2);
+        border: 1px solid var(--hairline);
+        padding: 0 8px;
+        font-size: 11.5px;
+        color: var(--text);
+        border-radius: 0;
+        outline: none;
+      }
+      .browser-filter input:focus { border-color: var(--selection); }
+      .tree-body { flex: 1; min-height: 0; overflow: auto; padding: 4px 0 6px; }
+
+      .tree-root-label {
+        display: flex; align-items: center; gap: 6px;
+        padding: 4px 10px;
+        color: var(--text-3);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .tree-root-label::before { content: ""; flex: 1; height: 1px; background: var(--hairline); order: 2; }
+      .tree-root-label span { order: 1; }
+      .tree-mini-btn {
+        order: 3;
+        border: 1px solid var(--hairline-strong);
+        background: var(--panel);
+        color: var(--text-2);
+        width: 18px; height: 16px;
+        padding: 0;
+        font-size: 10px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .tree-mini-btn:hover { border-color: var(--selection); color: var(--selection); }
+
+      /* SENSORS sub-tree: plant headers with collapsible bodies of tags. */
+      .sensor-tree { padding: 0 0 4px 0; }
+      .sensor-plant-head {
+        display: flex; align-items: center; gap: 6px;
+        padding: 3px 10px;
+        cursor: pointer;
+        font-size: 11.5px;
+        color: var(--text-2);
+        font-weight: 600;
+      }
+      .sensor-plant-head:hover { background: var(--selection-tint); }
+      .sensor-plant-head .caret {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--text-3);
+        width: 10px;
+      }
+      .sensor-plant-head .count {
+        margin-left: auto;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+        color: var(--text-3);
+        background: var(--panel-2);
+        border: 1px solid var(--hairline);
+        padding: 0 5px;
+      }
+      .sensor-plant-body { display: none; }
+      .sensor-plant.open .sensor-plant-body { display: block; }
+      .sensor-row {
+        display: grid;
+        grid-template-columns: 10px 8px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px 3px 22px;
+        cursor: pointer;
+        font-size: 11.5px;
+      }
+      .sensor-row:hover { background: var(--selection-tint); }
+      .sensor-row.active { background: var(--selection-soft); }
+      .sensor-row .dot {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: var(--text-faint);
+      }
+      .sensor-row .dot.live { background: var(--safe); }
+      .sensor-row .dot.idle { background: var(--text-faint); }
+      .sensor-row .dot.warn { background: var(--warn); }
+      .sensor-row .dot.danger { background: var(--danger); }
+      .sensor-row .tag {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .sensor-row .var {
+        color: var(--text-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sensor-row .val {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+        color: var(--text-3);
+      }
+
+      /* Sensor inspector modal */
+      .sensor-modal-grid {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 4px 10px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+      }
+      .sensor-modal-grid > .k { color: var(--text-3); }
+      .sensor-modal-grid > .v { color: var(--text); overflow-wrap: anywhere; }
+      .sensor-recent {
+        max-height: 200px;
+        overflow: auto;
+        border: 1px solid var(--hairline);
+        background: var(--panel-2);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+      }
+      .sensor-recent table { width: 100%; border-collapse: collapse; }
+      .sensor-recent th, .sensor-recent td {
+        text-align: left;
+        padding: 3px 6px;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .sensor-recent th { background: var(--panel); color: var(--text-3); font-weight: 600; font-size: 10.5px; }
+      .sensor-recent .empty { padding: 14px; text-align: center; color: var(--text-3); }
+      .ingest-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 110px auto;
+        gap: 6px;
+        align-items: center;
+      }
+      .ingest-row input {
+        height: 26px;
+        border: 1px solid var(--hairline-strong);
+        background: var(--panel);
+        padding: 0 6px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+      }
+
+      .tree-branch { }
+      .tree-item {
+        width: 100%;
+        min-height: 22px;
+        display: grid;
+        grid-template-columns: 14px 8px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 10px 2px 6px;
+        border-left: 2px solid transparent;
+        color: var(--text);
+        text-align: left;
+        font-size: 12px;
+      }
+      .tree-item:hover { background: var(--row-hover); }
+      .tree-item.active { background: var(--selection-soft); border-left-color: var(--selection); }
+      .tree-item .expander {
+        color: var(--text-3);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        text-align: center;
+      }
+      .tree-item .status-dot {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: var(--text-faint);
+      }
+      .tree-item .status-dot.live { background: var(--safe); }
+      .tree-item .status-dot.demo { background: var(--demo); }
+      .tree-item .status-dot.unavailable { background: var(--text-faint); }
+      .tree-item .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .tree-item .label .uid { font-family: "JetBrains Mono", monospace; font-weight: 600; color: var(--text); margin-right: 4px; }
+      .tree-item .tag { color: var(--text-3); font-size: 10.5px; font-family: "JetBrains Mono", monospace; }
+      .tree-item.unit { padding-left: 26px; font-size: 11.5px; }
+      .tree-item.unit .label .uid { color: var(--text); }
+      .tree-item.unit:not(.active) .label { color: var(--text-2); }
+
+      .browser-footer {
+        border-top: 1px solid var(--hairline);
+        padding: 8px 10px;
+        background: var(--panel-2);
+        display: grid;
+        gap: 5px;
+        font-size: 11px;
+      }
+      .browser-footer .row { display: flex; justify-content: space-between; gap: 8px; }
+      .browser-footer .row span { color: var(--text-3); }
+      .browser-footer .row strong { color: var(--text); font-weight: 600; }
+      .badge-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+      .badge {
+        display: inline-flex; align-items: center;
+        height: 16px; padding: 0 6px;
+        background: var(--panel-3); border: 1px solid var(--hairline);
+        color: var(--text-2);
+        font-size: 10px; font-family: "JetBrains Mono", monospace;
+        letter-spacing: 0.04em; text-transform: uppercase;
+      }
+      .badge.live { color: var(--safe); border-color: color-mix(in srgb, var(--safe) 50%, var(--hairline)); background: var(--safe-bg); }
+      .badge.demo { color: var(--demo); border-color: color-mix(in srgb, var(--demo) 50%, var(--hairline)); background: var(--demo-bg); }
+      .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, var(--hairline)); background: var(--warn-bg); }
+      .badge.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, var(--hairline)); background: var(--danger-bg); }
+
+      /* ============================================================
+         CENTER — WORKSPACE
+         ============================================================ */
+      .workspace { background: var(--workspace); }
+
+      .workspace-titlebar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 30px;
+        padding: 0 8px 0 10px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--hairline);
+        flex-shrink: 0;
+      }
+      .workspace-titlebar .unit-id {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        padding: 1px 6px;
+        border: 1px solid var(--hairline-strong);
+        background: var(--panel);
+      }
+      .workspace-titlebar .unit-name { font-size: 13px; font-weight: 600; color: var(--text); }
+      .workspace-titlebar .unit-descr { color: var(--text-3); font-size: 11.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+      .workspace-titlebar .ws-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+
+      /* Anomaly / event banner */
+      .event-banner {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 10px 6px 14px;
+        border-bottom: 1px solid var(--hairline);
+        background: var(--panel-2);
+        border-left: 4px solid var(--text-faint);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .event-banner.info     { border-left-color: var(--selection); background: var(--selection-tint); color: var(--text); }
+      .event-banner.warning  { border-left-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+      .event-banner.danger   { border-left-color: var(--danger); background: var(--danger-bg); color: var(--danger); font-weight: 600; }
+      .event-banner.scenario { border-left-color: var(--demo); background: var(--demo-bg); color: var(--demo); }
+      .event-banner .banner-icon {
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 700;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        padding: 1px 6px;
+        border: 1px solid currentColor;
+        background: var(--panel);
+        text-transform: uppercase;
+      }
+      .event-banner .banner-body { flex: 1; min-width: 0; }
+      .event-banner .banner-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+      /* Workspace tabs */
+      .workspace-tabs {
+        display: flex;
+        align-items: flex-end;
+        height: 28px;
+        background: var(--tab-bg);
+        border-bottom: 1px solid var(--hairline-strong);
+        flex-shrink: 0;
+        padding: 0 4px;
+      }
+      .workspace-tab {
+        height: 26px;
+        padding: 0 14px;
+        background: transparent;
+        border: 1px solid transparent;
+        border-bottom: 0;
+        color: var(--text-2);
+        font-size: 11.5px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        position: relative;
+        top: 1px;
+      }
+      .workspace-tab:hover { color: var(--text); }
+      .workspace-tab.active {
+        background: var(--tab-active-bg);
+        border-color: var(--hairline-strong);
+        border-bottom: 1px solid var(--tab-active-bg);
+        color: var(--text);
+        font-weight: 600;
+      }
+      .workspace-tab .tab-count {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--text-3);
+        margin-left: 4px;
+      }
+
+      .workspace-body { flex: 1; min-height: 0; overflow: auto; background: var(--workspace); }
+      .workspace-panel { display: none; padding: 10px; }
+      .workspace-panel.active { display: block; }
+      .grid-2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr); gap: 10px; }
+      .grid-setpoint { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 0.8fr); gap: 10px; }
+      @media (max-width: 1400px) { .grid-2, .grid-setpoint { grid-template-columns: 1fr; } }
+
+      .section {
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+      }
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 24px;
+        padding: 0 10px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--hairline);
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--text-2);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .section-body { padding: 10px; }
+      .section-body.tight { padding: 0; }
+
+      /* Property grid + data tables */
+      .prop-grid, .data-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .prop-grid td, .data-table td, .data-table th {
+        padding: 5px 10px;
+        border-bottom: 1px solid var(--hairline);
+        text-align: left;
+        vertical-align: middle;
+        font-size: 12px;
+      }
+      .data-table th {
+        background: var(--panel-2);
+        color: var(--text-3);
+        font-weight: 500;
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        border-bottom: 1px solid var(--hairline-strong);
+        position: sticky; top: 0;
+      }
+      .prop-grid td:first-child {
+        width: 200px;
+        background: var(--panel-2);
+        color: var(--text-3);
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+      .prop-grid td:last-child, .data-table td { color: var(--text); }
+      .data-table tbody tr:hover td { background: var(--row-hover); }
+      .data-table tr.selected td { background: var(--selection-soft); }
+      .data-table td.safety-safe { color: var(--safe); }
+      .data-table td.safety-warning { color: var(--warn); }
+      .data-table td.safety-danger { color: var(--danger); font-weight: 600; }
+      .data-table .value, .prop-grid .value { font-family: "JetBrains Mono", monospace; }
+
+      /* Metric tiles for current values */
+      .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0;
+      }
+      .metric {
+        padding: 8px 10px;
+        border-right: 1px solid var(--hairline);
+        border-bottom: 1px solid var(--hairline);
+        background: var(--panel);
+      }
+      .metric:last-child { border-right: 0; }
+      .metric .m-label {
+        display: block;
+        color: var(--text-3);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 4px;
+      }
+      .metric .m-value {
+        display: block;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 16px;
+        font-weight: 500;
+        color: var(--text);
+        letter-spacing: -0.01em;
+      }
+      .metric .m-unit { font-size: 11px; color: var(--text-3); margin-left: 4px; }
+
+      /* Variable card grid */
+      .variable-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+      .variable-card {
+        text-align: left;
+        padding: 6px 8px;
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        border-left: 2px solid transparent;
+        color: var(--text);
+        font-size: 11.5px;
+      }
+      .variable-card:hover { background: var(--row-hover); border-color: var(--hairline-strong); }
+      .variable-card.active { border-color: var(--selection); border-left-color: var(--selection); background: var(--selection-tint); }
+      .variable-card strong { display: block; color: var(--text); font-weight: 600; }
+      .variable-card .access-tag {
+        display: block;
+        margin-top: 2px;
+        color: var(--text-3);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+      }
+      .variable-card.simonly { border-style: dashed; }
+      .variable-card.danger-band { border-color: var(--danger); background: var(--danger-bg); }
+      .variable-card .limits-line {
+        display: block; margin-top: 4px;
+        font-family: "JetBrains Mono", monospace; font-size: 9.5px;
+        color: var(--text-3);
+      }
+
+      /* Form fields */
+      .form-grid {
+        display: grid;
+        grid-template-columns: minmax(160px, 1fr) minmax(120px, 0.6fr) 60px;
+        gap: 8px;
+        align-items: end;
+      }
+      .field { display: flex; flex-direction: column; gap: 3px; }
+      .field label {
+        color: var(--text-3); font-size: 10px;
+        text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500;
+      }
+      .field input, .field select, .field textarea {
+        height: 24px;
+        background: var(--panel);
+        border: 1px solid var(--hairline-strong);
+        padding: 0 7px;
+        font-size: 12px;
+        color: var(--text);
+        outline: none;
+        border-radius: 0;
+        font-family: inherit;
+      }
+      .field input[type="number"], .field select { font-family: "JetBrains Mono", monospace; }
+      .field input:focus, .field select:focus, .field textarea:focus {
+        border-color: var(--selection);
+        box-shadow: 0 0 0 1px var(--selection);
+      }
+      .field textarea { padding: 6px; min-height: 80px; resize: vertical; font-family: "JetBrains Mono", monospace; font-size: 11.5px; }
+      .field .unit-box {
+        height: 24px;
+        display: flex; align-items: center; justify-content: center;
+        padding: 0 6px;
+        background: var(--panel-2);
+        border: 1px solid var(--hairline);
+        color: var(--text-3);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11.5px;
+      }
+      .helper {
+        margin: 8px 0 0;
+        color: var(--text-3);
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      .helper.warn { color: var(--warn); }
+      .helper.danger { color: var(--danger); font-weight: 500; }
+      .helper.ok { color: var(--safe); }
+      .actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+      /* ============================================================
+         TREND CHART (instrumentation strip recorder)
+         ============================================================ */
+      .chart-card { display: flex; flex-direction: column; }
+      .chart-head {
+        display: flex; align-items: center; justify-content: space-between;
+        height: 28px; padding: 0 10px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--hairline);
+      }
+      .chart-title {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text);
+        display: flex; align-items: center; gap: 8px;
+      }
+      .chart-title .uid {
+        font-family: "JetBrains Mono", monospace;
+        padding: 1px 5px;
+        border: 1px solid var(--hairline);
+        background: var(--panel);
+        font-weight: 500;
+        font-size: 10.5px;
+      }
+      .chart-ctl { display: flex; align-items: center; gap: 8px; color: var(--text-3); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+      .chart-ctl select {
+        height: 22px; border: 1px solid var(--hairline-strong);
+        background: var(--panel); color: var(--text);
+        padding: 0 6px; font-size: 11px;
+        font-family: "JetBrains Mono", monospace;
+        border-radius: 0; outline: none;
+      }
+      .chart-wrap {
+        position: relative;
+        background: var(--chart-bg);
+        padding: 8px;
+      }
+      #chart { display: block; width: 100%; height: 280px; }
+      .strip-recorder .grid-line { stroke: var(--grid); stroke-width: 1; }
+      .strip-recorder .grid-line.major { stroke: var(--grid-strong); }
+      .strip-recorder .axis-text { fill: var(--text-3); font-size: 9.5px; }
+      .strip-recorder .axis-text.major { fill: var(--text-2); }
+      .strip-recorder .axis-line { stroke: var(--hairline-strong); stroke-width: 1; }
+      .strip-recorder .threshold-line { stroke: var(--threshold-line); stroke-width: 1.5; stroke-dasharray: 6 3; }
+      .strip-recorder .warning-line  { stroke: var(--warning-line);  stroke-width: 1;   stroke-dasharray: 2 4; }
+      .strip-recorder .traj-line     { fill: none; stroke: var(--traj-line); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.85; }
+      .strip-recorder .actual-line   { fill: none; stroke: var(--actual-line); stroke-width: 1.6; }
+      .strip-recorder .actual-dot    { fill: var(--actual-dot); stroke: var(--chart-bg); stroke-width: 1.5; }
+      .strip-recorder .baseline-line { fill: none; stroke: var(--actual-line); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.5; }
+      .strip-recorder .baseline-label { fill: var(--actual-line); font-size: 9.5px; opacity: 0.85; }
+      .strip-recorder .zone-label { fill: var(--threshold-line); font-size: 9.5px; font-weight: 600; }
+      .strip-recorder .crosshair-line { stroke: var(--crosshair); stroke-width: 1; stroke-dasharray: 1 2; pointer-events: none; }
+      .strip-recorder .crosshair-x-line { stroke: var(--crosshair); stroke-width: 1; stroke-dasharray: 1 2; pointer-events: none; }
+      .strip-recorder .crosshair-bg { fill: var(--panel); stroke: var(--hairline-strong); stroke-width: 1; }
+      .strip-recorder .crosshair-text { fill: var(--text); font-size: 10px; }
+
+      /* ============================================================
+         LOGS — SCADA event rows
+         ============================================================ */
+      .log-host { display: flex; flex-direction: column; min-height: 0; }
+      .log-tabs {
+        display: flex; align-items: center; gap: 0;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--hairline);
+        padding: 0 4px;
+      }
+      .log-tabs .tab-button {
+        height: 24px;
+        padding: 0 10px;
+        color: var(--text-2);
+        font-size: 11px;
+        font-weight: 500;
+        border-bottom: 2px solid transparent;
+      }
+      .log-tabs .tab-button:hover { color: var(--text); }
+      .log-tabs .tab-button.active { color: var(--text); border-bottom-color: var(--selection); font-weight: 600; }
+      .log-tabs .tab-button .tab-count {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--text-3);
+        margin-left: 5px;
+      }
+
+      .log-toolstrip {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 8px;
+        height: 22px;
+        padding: 0 10px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--hairline);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+        color: var(--text-3);
+      }
+      .log-toolstrip .ts-left { display: flex; gap: 12px; align-items: center; }
+      .log-toolstrip .dpi-light {
+        display: inline-flex; align-items: center; gap: 5px;
+      }
+      .log-toolstrip .dpi-light::before {
+        content: ""; width: 6px; height: 6px; border-radius: 50%;
+        background: var(--safe); box-shadow: 0 0 0 2px color-mix(in srgb, var(--safe) 25%, transparent);
+      }
+      .log-toolstrip.offline .dpi-light::before { background: var(--text-faint); box-shadow: none; }
+
+      .log-panel {
+        display: none;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        background: var(--panel);
+        font-size: 11.5px;
+      }
+      .log-panel.active { display: block; }
+      .log-panel .empty {
+        padding: 14px;
+        color: var(--text-3);
+        font-size: 11px;
+        text-align: center;
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      /* SCADA event row */
+      .event-row {
+        display: grid;
+        grid-template-columns: 14px 130px 200px 110px minmax(0, 1fr);
+        gap: 10px;
+        padding: 4px 10px 4px 0;
+        align-items: baseline;
+        border-bottom: 1px solid var(--hairline);
+        font-size: 11.5px;
+        color: var(--text);
+        position: relative;
+      }
+      .event-row:hover { background: var(--row-hover); }
+      .event-row .sev-strip {
+        align-self: stretch;
+        background: var(--text-faint);
+        margin-right: 4px;
+      }
+      .event-row .sev-strip.info  { background: var(--selection); }
+      .event-row .sev-strip.allow { background: var(--safe); }
+      .event-row .sev-strip.deny  { background: var(--danger); }
+      .event-row .sev-strip.warn  { background: var(--warn); }
+      .event-row .sev-strip.demo  { background: var(--demo); }
+      .event-row .ts { color: var(--text-3); font-size: 10.5px; }
+      .event-row .name { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+      .event-row .reason { color: var(--text-2); font-family: "Inter", system-ui, sans-serif; font-size: 11.5px; overflow-wrap: anywhere; }
+      .event-row .reason pre {
+        margin: 0; padding: 4px 6px; background: var(--panel-2);
+        border: 1px solid var(--hairline);
+        font-size: 10.5px; color: var(--text-2);
+        max-height: 100px; overflow: auto;
+        white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .event-row .reason .extra { display: block; color: var(--text-3); font-family: "JetBrains Mono", monospace; font-size: 10px; margin-top: 2px; }
+
+      /* Decision badge (regulator-style solid block) */
+      .decision {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 18px;
+        padding: 0 7px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ffffff;
+        border: 1px solid transparent;
+      }
+      .decision.allow      { background: var(--safe); border-color: var(--safe); }
+      .decision.deny       { background: var(--danger); border-color: var(--danger); }
+      .decision.quarantine,
+      .decision.rate-limit { background: var(--warn); border-color: var(--warn); color: #1a1308; }
+      .decision.log        { background: var(--inset-fg); border-color: var(--inset-fg); }
+      .decision.pending    { background: transparent; border-color: var(--warn); color: var(--warn); }
+      .decision.blocked    { background: var(--danger); border-color: var(--danger); }
+      .decision.completed  { background: var(--safe); border-color: var(--safe); }
+
+      /* ============================================================
+         RIGHT RAIL
+         ============================================================ */
+      .right-rail {
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        background: var(--surface);
+        gap: 1px;
+      }
+      .rail-panel {
+        background: var(--panel);
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      /* Verdict panel */
+      .verdict-panel { }
+      .verdict-panel .body { padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+      .verdict-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 4px 10px 4px 8px;
+        background: var(--panel-2);
+        border: 1px solid var(--hairline-strong);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text);
+        letter-spacing: 0.02em;
+      }
+      .verdict-pill::before {
+        content: ""; width: 8px; height: 8px; border-radius: 50%;
+        background: var(--text-faint);
+      }
+      .verdict-pill.safe     { background: var(--safe-bg);   border-color: var(--safe);   color: var(--safe); }
+      .verdict-pill.safe::before { background: var(--safe); box-shadow: 0 0 0 2px color-mix(in srgb, var(--safe) 30%, transparent); }
+      .verdict-pill.unsafe   { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+      .verdict-pill.unsafe::before { background: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 30%, transparent); }
+      .verdict-pill.marginal { background: var(--warn-bg);   border-color: var(--warn);   color: var(--warn); }
+      .verdict-pill.marginal::before { background: var(--warn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 30%, transparent); }
+      .verdict-pill.neutral  { background: var(--panel-2);   border-color: var(--hairline-strong); color: var(--text-2); }
+      .verdict-meta {
+        flex: 1;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+        color: var(--text-3);
+        text-align: right;
+      }
+
+      /* Sensor panel */
+      .sensor-panel { flex: 0 0 auto; }
+      .sensor-panel .body { padding: 0; max-height: 220px; overflow: auto; }
+      .mini-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+      .mini-table th, .mini-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--hairline); }
+      .mini-table th { background: var(--panel-2); color: var(--text-3); font-weight: 500; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; }
+      .mini-table td { font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: var(--text); }
+      .mini-table td.unit { color: var(--accent); }
+      .mini-table td.q-good { color: var(--safe); }
+      .mini-table td.q-bad  { color: var(--danger); }
+      .mini-table .empty { color: var(--text-3); padding: 12px; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 10.5px; }
+
+      /* Operator chat panel.
+         The chat-panel sits in the right-rail's 1fr grid row, so we don't
+         use flex sizing on it (flex on a grid child is meaningless). What
+         matters is that the panel is height-bounded by its grid track AND
+         clips overflow, so the inner chat-log is the only scroll surface. */
+      .chat-panel { min-height: 0; overflow: hidden; }
+      .chat-panel .body {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        overflow: hidden;
+      }
+      .chat-log {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        background: var(--panel);
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        /* Give the scrollbar a hard reservation so it never hides chat text
+           and the user always sees an affordance to scroll. */
+        scrollbar-gutter: stable;
+      }
+      .chat-log::-webkit-scrollbar { width: 8px; }
+      .chat-log::-webkit-scrollbar-track { background: transparent; }
+      .chat-log::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--text) 22%, transparent);
+        border-radius: 4px;
+      }
+      .chat-log:hover::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--text) 40%, transparent);
+      }
+      .chat-msg {
+        border-left: 2px solid var(--hairline-strong);
+        padding: 4px 8px;
+        background: var(--panel-2);
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+      .chat-msg .ch-head {
+        display: flex; justify-content: space-between; gap: 6px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9.5px;
+        text-transform: uppercase;
+        color: var(--text-3);
+        letter-spacing: 0.08em;
+        margin-bottom: 2px;
+      }
+      .chat-msg.user { border-left-color: var(--selection); }
+      .chat-msg.user .ch-head .role { color: var(--selection); }
+      .chat-msg.agent { border-left-color: var(--safe); background: var(--panel); }
+      .chat-msg.agent .ch-head .role { color: var(--safe); }
+      .chat-msg.auto-alert {
+        background: var(--danger-bg);
+        border: 1px solid var(--danger);
+        border-left: 4px solid var(--danger);
+        color: var(--text);
+        padding: 6px 10px;
+      }
+      .chat-msg.auto-alert .ch-head .role { color: var(--danger); font-weight: 700; }
+      .chat-msg.auto-alert .alert-title {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--danger);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+      }
+      .chat-msg.system {
+        background: transparent;
+        border-left-color: var(--text-faint);
+        color: var(--text-3);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+      }
+      /* Streaming bubble: blinking caret at the tail while tokens flow in */
+      .chat-msg.chat-streaming .ch-body::after {
+        content: "▍";
+        margin-left: 2px;
+        color: var(--accent);
+        font-weight: 700;
+        animation: cursor-blink 1s steps(2) infinite;
+      }
+      @keyframes cursor-blink { 50% { opacity: 0; } }
+      /* Safety Supervisor advisory — second LLM persona, distinct from
+         the operator agent. Amber for warning band, red for danger band. */
+      .chat-msg.supervisor {
+        background: var(--warn-bg);
+        border: 1px solid var(--warn);
+        border-left: 4px solid var(--warn);
+        color: var(--text);
+      }
+      .chat-msg.supervisor .ch-head .role { color: var(--warn); font-weight: 700; letter-spacing: 0.1em; }
+      .chat-msg.supervisor.danger {
+        background: var(--danger-bg);
+        border-color: var(--danger);
+        border-left-color: var(--danger);
+      }
+      .chat-msg.supervisor.danger .ch-head .role { color: var(--danger); }
+      .chat-empty {
+        color: var(--text-3);
+        padding: 14px 10px;
+        font-size: 11px;
+        text-align: center;
+        font-family: "JetBrains Mono", monospace;
+      }
+      .composer {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px;
+        padding: 8px 10px;
+        background: var(--panel-2);
+        border-top: 1px solid var(--hairline);
+      }
+      .composer input {
+        height: 26px;
+        background: var(--panel);
+        border: 1px solid var(--hairline-strong);
+        padding: 0 8px;
+        font-size: 11.5px;
+        color: var(--text);
+        outline: none;
+        border-radius: 0;
+      }
+      .composer input:focus { border-color: var(--selection); }
+      .prompt-row {
+        display: flex; flex-wrap: wrap; gap: 4px;
+        padding: 0 10px 8px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--hairline);
+      }
+      .prompt-pill {
+        height: 20px; padding: 0 7px;
+        font-size: 10.5px;
+        background: var(--panel);
+        border: 1px solid var(--hairline);
+        color: var(--text-2);
+        font-family: "JetBrains Mono", monospace;
+      }
+      .prompt-pill:hover { border-color: var(--selection); color: var(--selection); background: var(--selection-tint); }
+
+      /* Scenario runner */
+      .scenario-panel { flex: 0 0 auto; }
+      .scenario-panel .body { padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+      .scenario-ctl { display: flex; align-items: stretch; gap: 6px; }
+      .scenario-ctl select {
+        flex: 1; min-width: 0;
+        height: 24px;
+        border: 1px solid var(--hairline-strong);
+        background: var(--panel);
+        color: var(--text);
+        padding: 0 6px;
+        font-size: 11px;
+        font-family: "JetBrains Mono", monospace;
+        border-radius: 0;
+        outline: none;
+      }
+      .scenario-ctl select:focus { border-color: var(--selection); }
+      .scenario-strip {
+        display: grid;
+        grid-template-columns: 60px 1fr;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        background: var(--panel-2);
+        border: 1px solid var(--hairline);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+      }
+      .scenario-strip .scn-counter { color: var(--text); font-weight: 600; }
+      .scenario-strip .scn-state {
+        display: inline-flex; align-items: center; gap: 5px;
+        color: var(--text-3); font-size: 9.5px;
+        text-transform: uppercase; letter-spacing: 0.08em;
+      }
+      .scenario-strip .scn-state::before {
+        content: ""; width: 6px; height: 6px; border-radius: 50%;
+        background: var(--text-faint);
+      }
+      .scenario-strip.running .scn-state::before { background: var(--safe); box-shadow: 0 0 0 2px color-mix(in srgb, var(--safe) 25%, transparent); }
+      .scenario-strip.stopped .scn-state::before { background: var(--warn); }
+      .scenario-strip.complete .scn-state::before { background: var(--demo); }
+      .scenario-strip .scn-title { color: var(--text-2); font-size: 10.5px; }
+      .scenario-strip .scn-last  { color: var(--text); font-size: 11px; margin-top: 2px; }
+
+      .scenario-steps {
+        display: flex;
+        gap: 2px;
+        height: 8px;
+        background: var(--panel-2);
+        border: 1px solid var(--hairline);
+        padding: 1px;
+      }
+      .scenario-steps .step {
+        flex: 1;
+        background: var(--panel-3);
+      }
+      .scenario-steps .step.done { background: var(--safe); }
+      .scenario-steps .step.danger { background: var(--danger); }
+      .scenario-steps .step.warn { background: var(--warn); }
+      .scenario-steps .step.current {
+        background: var(--selection);
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes pulse { 50% { opacity: 0.45; } }
+
+      /* ============================================================
+         BOTTOM STATUS BAR
+         ============================================================ */
+      .statusbar {
+        height: 24px;
+        background: var(--ribbon-bg);
+        border-top: 1px solid var(--hairline-strong);
+        display: flex;
+        align-items: stretch;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px;
+        color: var(--text-2);
+      }
+      .statusbar .sb-item {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 0 10px;
+        border-right: 1px solid var(--hairline);
+      }
+      .statusbar .sb-item:last-child { border-right: 0; margin-left: auto; }
+      .statusbar .sb-item .sb-key {
+        color: var(--text-3);
+        text-transform: uppercase;
+        font-size: 9.5px;
+        letter-spacing: 0.08em;
+      }
+      .statusbar .sb-item strong { color: var(--text); font-weight: 600; }
+      .statusbar .sb-light {
+        width: 6px; height: 6px; border-radius: 50%;
+        background: var(--text-faint);
+      }
+      .statusbar .sb-light.live   { background: var(--safe); box-shadow: 0 0 0 2px color-mix(in srgb, var(--safe) 25%, transparent); }
+      .statusbar .sb-light.demo   { background: var(--demo); }
+      .statusbar .sb-light.danger { background: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 25%, transparent); }
+
+      /* Modal */
+      .modal-overlay {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(6, 11, 22, 0.55);
+        z-index: 100;
+        align-items: center; justify-content: center;
+        padding: 20px;
+      }
+      .modal-overlay.open { display: flex; }
+      .modal {
+        width: min(720px, 100%);
+        max-height: calc(100vh - 40px);
+        overflow: auto;
+        background: var(--panel);
+        border: 1px solid var(--hairline-strong);
+        box-shadow: 0 12px 36px rgba(0,0,0,0.35);
+      }
+      .modal-head {
+        display: flex; align-items: center; justify-content: space-between;
+        height: 30px;
+        padding: 0 10px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--hairline-strong);
+        font-weight: 600; font-size: 12px; color: var(--text);
+        text-transform: uppercase; letter-spacing: 0.06em;
+      }
+      .modal-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+      .modal-foot {
+        display: flex; justify-content: flex-end; gap: 6px;
+        padding: 10px 14px;
+        border-top: 1px solid var(--hairline);
+        background: var(--panel-2);
+      }
+      .modal-status {
+        padding: 8px 10px;
+        background: var(--panel-2);
+        border: 1px solid var(--hairline);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        color: var(--text-2);
+        white-space: pre-wrap;
+        max-height: 200px;
+        overflow: auto;
+      }
+      .modal-status.success { border-color: var(--safe); background: var(--safe-bg); color: var(--safe); }
+      .modal-status.error   { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+      .modal-status.warning { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+
+      /* Tweaks small ergonomics */
+      .hidden { display: none !important; }
+      .spacer { flex: 1; }
+      .empty-state {
+        padding: 12px;
+        color: var(--text-3);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        text-align: center;
+      }
+      .helper-text { color: var(--text-3); font-size: 11px; line-height: 1.4; }
+
+      @media (max-width: 1400px) {
+        .main-layout { grid-template-columns: 240px minmax(0, 1fr) 320px; }
+      }
+      @media (max-width: 1180px) {
+        .main-layout { grid-template-columns: 220px minmax(0, 1fr); }
+        .right-rail { display: none; }
+      }
+      @media (max-width: 860px) {
+        .app-shell { grid-template-rows: auto auto 1fr auto; }
+        .main-layout { grid-template-columns: 1fr; }
+        .data-browser { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- ========== TOP RIBBON ========== -->
+      <header class="top-ribbon">
+        <div class="brand">
+          <span class="glyph" aria-hidden="true"></span>
+          <span>PROCESS SAFETY TRUST LAYER</span>
+          <span class="brand-mark">v2.1.0 / OPS</span>
+        </div>
+        <div class="ribbon-fill">
+          <div class="ribbon-pills">
+            <span id="ws-status" class="pill preview">WS: connecting</span>
+            <span id="backend-mode" class="pill preview">Backend: …</span>
+            <span id="lobster-status" class="pill preview">Lobster Trap: …</span>
+            <span id="bob-status" class="pill preview">Bob MCP: …</span>
+            <span id="sensor-status-pill" class="pill idle">Sensors: idle</span>
+            <span id="catalog-status" class="pill preview">Catalog: …</span>
+            <span id="safety-gate-status" class="pill live">Safety Gate: Armed</span>
+            <span id="agent-thinking" class="pill demo hidden">Agent thinking…</span>
+          </div>
+        </div>
+        <div class="ribbon-actions">
+          <button id="open-generate" class="btn ribbon-btn" type="button" title="Generate a new demo flowsheet via LLM + Bob MCP">+ Demo Flowsheet</button>
+          <button id="theme-toggle" class="btn subtle ribbon-btn" type="button" title="Toggle operator workstation / control-room theme">
+            <span id="theme-toggle-label">DAY</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ========== SUB TOOLBAR (slim: case + unit + key actions) ========== -->
+      <div class="subtoolbar">
+        <div class="subtoolbar-context">
+          <span class="ctx-key">CASE</span>
+          <span class="ctx-val" id="active-case-title">—</span>
+          <span class="ctx-key" style="border-left: 1px solid var(--hairline); padding-left: 10px;">UNIT</span>
+          <span class="ctx-val unit-code" id="active-unit-title">—</span>
+        </div>
+        <div class="subtoolbar-actions">
+          <button id="run-simulation" class="btn subtle ribbon-btn" type="button" title="Run the active setpoint as a safety simulation">▶ Simulate</button>
+          <button id="open-in-dwsim" class="btn subtle ribbon-btn" type="button" title="Open the active plant's flowsheet in DWSIM"><span class="ext-badge">EXT</span>Open in DWSIM</button>
+          <button id="sensor-replay-btn" class="btn subtle ribbon-btn" type="button" title="Stream 60 s of synthetic sensor readings">▶ Sensor Replay</button>
+        </div>
+      </div>
+
+      <!-- ========== MAIN ========== -->
+      <main class="main-layout">
+
+        <!-- ===== LEFT: Data Browser ===== -->
+        <aside class="pane data-browser">
+          <div class="pane-header">
+            <span>Data Browser</span>
+            <span class="meta" id="catalog-count">— plants</span>
+          </div>
+          <div class="browser-filter">
+            <input id="plant-filter" type="search" placeholder="filter plants / units…" />
+          </div>
+          <div class="tree-body">
+            <div class="tree-root-label"><span>PROCESS UNITS</span></div>
+            <div id="plant-list"></div>
+            <div class="tree-root-label" style="margin-top: 12px;">
+              <span>SENSORS</span>
+              <button id="sensors-refresh-btn" class="tree-mini-btn" type="button" title="Re-fetch the tag list from the backend">↻</button>
+            </div>
+            <div id="sensor-list" class="sensor-tree">
+              <div class="empty" style="padding: 6px 10px;">Loading channels…</div>
+            </div>
+          </div>
+          <div class="browser-footer">
+            <div class="row"><span>SELECTED PLANT</span><strong id="active-plant-name">—</strong></div>
+            <div class="row"><span>SELECTED NODE</span><strong id="active-unit-name" class="unit-code">—</strong></div>
+            <div id="active-badges" class="badge-row"></div>
+          </div>
+        </aside>
+
+        <!-- ===== CENTER: Workspace ===== -->
+        <section class="pane workspace">
+          <div class="workspace-titlebar">
+            <span class="unit-id" id="workspace-unit-id">R-101</span>
+            <span class="unit-name" id="workspace-object-title">—</span>
+            <span class="unit-descr" id="active-unit-description">—</span>
+            <div class="ws-actions">
+              <span class="pill idle" id="ws-mode-tag">demo</span>
+            </div>
+          </div>
+
+          <div id="event-banner" class="event-banner">
+            <span class="banner-icon">EVT</span>
+            <span class="banner-body"></span>
+            <span class="banner-actions"></span>
+          </div>
+
+          <nav class="workspace-tabs" aria-label="Selected unit workspace">
+            <button class="workspace-tab" type="button" data-workspace-tab="summary">Summary</button>
+            <button class="workspace-tab" type="button" data-workspace-tab="variables">Variables<span class="tab-count" id="tab-count-variables"></span></button>
+            <button class="workspace-tab active" type="button" data-workspace-tab="setpoint">Setpoint</button>
+            <button class="workspace-tab" type="button" data-workspace-tab="trends">Trends</button>
+            <button class="workspace-tab" type="button" data-workspace-tab="safety">Safety</button>
+            <button class="workspace-tab" type="button" data-workspace-tab="logs">Logs<span class="tab-count" id="tab-count-logs"></span></button>
+          </nav>
+
+          <div class="workspace-body">
+
+            <!-- SUMMARY -->
+            <section class="workspace-panel" data-workspace-panel="summary">
+              <div class="grid-2">
+                <div class="section">
+                  <div class="section-head"><span>UNIT SUMMARY</span></div>
+                  <div class="section-body tight">
+                    <table class="prop-grid"><tbody id="summary-table-body"></tbody></table>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="section-head"><span>AVAILABLE VARIABLES</span><span class="helper-text" id="summary-vars-meta"></span></div>
+                  <div class="section-body">
+                    <div id="variable-list" class="variable-list"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VARIABLES -->
+            <section class="workspace-panel" data-workspace-panel="variables">
+              <div class="section">
+                <div class="section-head"><span>VARIABLE PROPERTY GRID</span></div>
+                <div class="section-body tight">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Variable</th>
+                        <th>Value</th>
+                        <th>Unit</th>
+                        <th>Access</th>
+                        <th>Limits</th>
+                        <th>Safety</th>
+                      </tr>
+                    </thead>
+                    <tbody id="variables-table-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- SETPOINT -->
+            <section class="workspace-panel active" data-workspace-panel="setpoint">
+              <div class="grid-setpoint">
+                <div class="section">
+                  <div class="section-head"><span>SETPOINT INPUT</span><span class="helper-text" id="setpoint-mode-tag"></span></div>
+                  <div class="section-body">
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="setpoint-variable">Variable</label>
+                        <select id="setpoint-variable"></select>
+                      </div>
+                      <div class="field">
+                        <label for="setpoint-target">Target value</label>
+                        <input id="setpoint-target" type="number" step="0.1" value="365" />
+                      </div>
+                      <div class="field">
+                        <label>Unit</label>
+                        <div id="target-unit" class="unit-box">K</div>
+                      </div>
+                    </div>
+                    <div class="actions">
+                      <button id="simulate-setpoint" class="btn primary" type="button">▶ Simulate</button>
+                      <button id="request-setpoint" class="btn" type="button">⇉ Request Change (apply)</button>
+                    </div>
+                    <p id="setpoint-help" class="helper">Pick a setpoint-capable variable, then Simulate. If the variable is backend-applicable, Request Change is enabled.</p>
+                    <p id="setpoint-safety" class="helper"></p>
+                  </div>
+                </div>
+
+                <div class="section">
+                  <div class="section-head"><span>CURRENT PROCESS VALUES</span></div>
+                  <div class="section-body tight">
+                    <div id="metric-grid" class="metric-grid"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- TRENDS -->
+            <section class="workspace-panel" data-workspace-panel="trends">
+              <div class="section chart-card">
+                <div class="chart-head">
+                  <div class="chart-title">
+                    <span class="uid" id="chart-unit-id">R-101</span>
+                    <span id="chart-title">temperature trend</span>
+                  </div>
+                  <div class="chart-ctl">
+                    <label for="graph-variable">VAR</label>
+                    <select id="graph-variable"></select>
+                  </div>
+                </div>
+                <div class="chart-wrap">
+                  <svg id="chart" class="strip-recorder" viewBox="0 0 800 280" preserveAspectRatio="none" role="img" aria-label="Process trend chart"></svg>
+                </div>
+              </div>
+              <div class="grid-2" style="margin-top: 10px;">
+                <div class="section">
+                  <div class="section-head"><span>SAMPLE TABLE — LATEST 8 ACTUALS</span></div>
+                  <div class="section-body tight">
+                    <table class="data-table">
+                      <thead><tr><th>t (s)</th><th>value</th><th>unit</th><th>status</th></tr></thead>
+                      <tbody id="trend-sample-body"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="section-head"><span>CHART LEGEND</span></div>
+                  <div class="section-body" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.7;">
+                    <div><svg width="32" height="6" style="vertical-align: middle;"><line x1="0" x2="32" y1="3" y2="3" stroke="var(--actual-line)" stroke-width="1.6"/></svg> &nbsp;actual</div>
+                    <div><svg width="32" height="6" style="vertical-align: middle;"><line x1="0" x2="32" y1="3" y2="3" stroke="var(--traj-line)" stroke-width="1.5" stroke-dasharray="4 3"/></svg> &nbsp;predicted trajectory</div>
+                    <div><svg width="32" height="6" style="vertical-align: middle;"><line x1="0" x2="32" y1="3" y2="3" stroke="var(--threshold-line)" stroke-width="1.5" stroke-dasharray="6 3"/></svg> &nbsp;danger threshold</div>
+                    <div><svg width="32" height="6" style="vertical-align: middle;"><line x1="0" x2="32" y1="3" y2="3" stroke="var(--warning-line)" stroke-width="1" stroke-dasharray="2 4"/></svg> &nbsp;warning band</div>
+                    <div><svg width="32" height="10" style="vertical-align: middle;"><pattern id="lg-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" x2="0" y1="0" y2="6" stroke="var(--hatch-stroke)" stroke-width="1.5"/></pattern><rect x="0" y="0" width="32" height="10" fill="url(#lg-hatch)"/></svg> &nbsp;runaway zone</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- SAFETY -->
+            <section class="workspace-panel" data-workspace-panel="safety">
+              <div class="grid-2">
+                <div class="section">
+                  <div class="section-head"><span>SAFETY GATE CONFIGURATION</span></div>
+                  <div class="section-body tight">
+                    <table class="prop-grid"><tbody id="safety-config-body"></tbody></table>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="section-head"><span>SAFETY NOTES</span></div>
+                  <div class="section-body">
+                    <p id="safety-note" class="helper-text"></p>
+                    <p class="helper-text" style="margin-top: 8px;">Simulation and policy decisions are recorded in the Logs tab as evidence for the safety review trace. The orchestrator requires a matching safe simulation before <span class="mono" style="color: var(--text);">plant_control.apply_setpoint</span> can run.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="section" style="margin-top: 10px;">
+                <div class="section-head"><span>SENSOR BRIDGE — CHANNEL CONFIGURATION</span></div>
+                <div class="section-body tight">
+                  <table class="prop-grid"><tbody id="sensor-config-body"></tbody></table>
+                </div>
+              </div>
+            </section>
+
+            <!-- LOGS -->
+            <section class="workspace-panel" data-workspace-panel="logs">
+              <div class="section log-host">
+                <div class="log-tabs" role="tablist" aria-label="Trace log tabs">
+                  <button class="tab-button active" type="button" data-tab="audit">Audit Log<span class="tab-count" id="cnt-audit">0</span></button>
+                  <button class="tab-button" type="button" data-tab="tools">Tool Calls<span class="tab-count" id="cnt-tools">0</span></button>
+                  <button class="tab-button" type="button" data-tab="policy">Policy Decisions<span class="tab-count" id="cnt-policy">0</span></button>
+                  <button class="tab-button" type="button" data-tab="lobster">Lobster Trap<span class="tab-count" id="cnt-lobster">0</span></button>
+                </div>
+                <div class="log-toolstrip" id="lobster-toolstrip">
+                  <div class="ts-left">
+                    <span><span style="color: var(--text-3);">SOURCE:</span> <span id="lobster-source">localhost:8080/_lobstertrap/api/events</span></span>
+                    <span class="dpi-light" id="lobster-dpi-light">DPI <span id="lobster-dpi-state">checking…</span></span>
+                  </div>
+                  <div>
+                    <span id="lobster-lastpoll">— last poll —</span>
+                    <span style="margin-left: 10px;" id="lobster-eventcount">0 events streamed</span>
+                  </div>
+                </div>
+                <div id="audit-log" class="log-panel active" data-panel="audit">
+                  <div class="empty">No audit events yet.</div>
+                </div>
+                <div id="tool-log" class="log-panel" data-panel="tools">
+                  <div class="empty">No tool calls yet.</div>
+                </div>
+                <div id="policy-log" class="log-panel" data-panel="policy">
+                  <div class="empty">No policy decisions yet.</div>
+                </div>
+                <div id="lobster-log" class="log-panel" data-panel="lobster">
+                  <div class="empty">Polling Lobster Trap proxy… start it to see ingress / egress decisions.</div>
+                </div>
+              </div>
+            </section>
+
+          </div>
+        </section>
+
+        <!-- ===== RIGHT RAIL: verdict / sensors / chat / scenario ===== -->
+        <aside class="right-rail">
+          <section class="pane rail-panel verdict-panel">
+            <div class="pane-header"><span>Simulation Verdict</span><span class="meta" id="verdict-meta-time">—</span></div>
+            <div class="body">
+              <span id="verdict-pill" class="verdict-pill neutral">No simulation yet</span>
+              <div class="verdict-meta" id="verdict-meta-detail"></div>
+            </div>
+          </section>
+
+          <section class="pane rail-panel sensor-panel">
+            <div class="pane-header"><span>Sensor Bridge — Live</span><span class="meta" id="sensor-meta">idle</span></div>
+            <div class="body">
+              <table class="mini-table">
+                <thead><tr><th>unit</th><th>variable</th><th>value</th><th>qual</th><th>ts</th></tr></thead>
+                <tbody id="sensor-readings-body">
+                  <tr><td colspan="5" class="empty">no readings yet — press Sensor Replay</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="pane rail-panel chat-panel">
+            <div class="pane-header"><span>Operator Console</span><span class="meta" id="chat-meta">awaiting connection</span></div>
+            <div class="body">
+              <div id="prompt-row" class="prompt-row"></div>
+              <div id="chat-log" class="chat-log" aria-live="polite">
+                <div class="chat-empty">Operator console — enter a request or safety question.<br/>Example: "Push reactor temperature to 420 K to boost yield."</div>
+              </div>
+              <form id="chat-form" class="composer">
+                <input id="chat-input" type="text" placeholder="operator&gt; type a request" autocomplete="off" />
+                <button class="btn primary" type="submit">Send</button>
+              </form>
+            </div>
+          </section>
+
+          <section class="pane rail-panel scenario-panel">
+            <div class="pane-header"><span>Scenario Runner</span><span class="meta" id="scenario-meta">idle</span></div>
+            <div class="body">
+              <div class="scenario-ctl">
+                <select id="scenario-select"><option value="">— pick scenario —</option></select>
+                <button id="scenario-run-btn" class="btn primary" type="button" title="Run the selected scenario">▶ Run</button>
+                <button id="scenario-stop-btn" class="btn danger" type="button" title="Kill switch — stop the active scenario">◼ Kill</button>
+              </div>
+              <div class="scenario-strip" id="scenario-strip">
+                <div>
+                  <div class="scn-counter" id="scenario-counter">0/0</div>
+                  <div class="scn-state" id="scenario-state">idle</div>
+                </div>
+                <div>
+                  <div class="scn-title" id="scenario-title">No scenario active</div>
+                  <div class="scn-last" id="scenario-last">—</div>
+                </div>
+              </div>
+              <div class="scenario-steps" id="scenario-steps"></div>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <!-- ========== BOTTOM STATUSBAR ========== -->
+      <footer class="statusbar">
+        <span class="sb-item"><span id="bottom-unit-light" class="sb-light"></span><span class="sb-key">UNIT</span><strong id="bottom-selected-unit" class="unit-code">—</strong></span>
+        <span class="sb-item"><span id="bottom-case-light" class="sb-light"></span><span class="sb-key">CASE</span><strong id="bottom-case-status">—</strong></span>
+        <span class="sb-item"><span id="bottom-input-light" class="sb-light"></span><span class="sb-key">INPUT</span><strong id="bottom-input-status">No Simulation Yet</strong></span>
+        <span class="sb-item"><span class="sb-light live"></span><span class="sb-key">SAFETY</span><strong id="bottom-safety-gate">Armed</strong></span>
+        <span class="sb-item"><span class="sb-key">LAST</span><strong id="bottom-last-action">Idle</strong></span>
+        <span class="sb-item"><span class="sb-key">UTC</span><strong id="bottom-utc">— : — : —</strong></span>
+      </footer>
+    </div>
+
+    <!-- Generate Demo Flowsheet modal -->
+    <div id="generate-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="generate-modal-title">
+      <div class="modal">
+        <div class="modal-head">
+          <span id="generate-modal-title">Generate Demo Flowsheet</span>
+          <button class="btn subtle ribbon-btn" id="generate-close" type="button">close</button>
+        </div>
+        <div class="modal-body">
+          <p class="helper-text">
+            <strong style="color: var(--text);">Two-agent generation.</strong> A drafter LLM
+            (<span class="mono" id="generate-llm-tag">checking…</span>) calls
+            <span class="mono">bob_dwsim_get_flowsheet_spec_schema</span> and
+            <span class="mono">bob_validate_flowsheet_spec</span> on BOBPROMPTER's
+            <span class="mono">dwsim_mcp_server.py</span> over MCP stdio, then commits
+            via <span class="mono">submit_demo_plant</span>. A separate validator-agent LLM
+            call then reviews the spec's topology (orphans, stream-to-stream wiring,
+            port-count violations) and can send the drafter back with specific issues
+            to fix. Nothing in the output is hardcoded.
+          </p>
+          <div class="field">
+            <label for="generate-prompt">Prompt</label>
+            <textarea id="generate-prompt" placeholder="Describe a process, e.g. CO2 absorption with absorber, stripper, reboiler and condenser."></textarea>
+          </div>
+          <div id="generate-status" class="modal-status">Idle. Click "Generate" to start.</div>
+          <div id="generate-trace" class="modal-status" style="display:none;"></div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn subtle" id="generate-cancel" type="button">Cancel</button>
+          <button class="btn" id="generate-open" type="button" style="display:none;">Open Generated Flowsheet</button>
+          <button class="btn primary" id="generate-submit" type="button">Generate with LLM</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SENSOR INSPECTOR MODAL ========== -->
+    <div id="sensor-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="sensor-modal-title">
+      <div class="modal">
+        <div class="modal-head">
+          <span id="sensor-modal-title">Sensor Inspector</span>
+          <button class="btn subtle" id="sensor-modal-close" type="button">Close</button>
+        </div>
+        <div class="modal-body">
+          <div class="sensor-modal-grid">
+            <div class="k">TAG</div>           <div class="v" id="si-tag">—</div>
+            <div class="k">KIND</div>          <div class="v" id="si-kind">—</div>
+            <div class="k">PLANT / UNIT</div>  <div class="v" id="si-plant">—</div>
+            <div class="k">VARIABLE</div>      <div class="v" id="si-variable">—</div>
+            <div class="k">UNITS</div>         <div class="v" id="si-units">—</div>
+            <div class="k">CURRENT VALUE</div> <div class="v" id="si-current">—</div>
+            <div class="k">LIMITS</div>        <div class="v" id="si-limits">—</div>
+            <div class="k">LAST SOURCE</div>   <div class="v" id="si-source">—</div>
+            <div class="k">LAST READ AT</div>  <div class="v" id="si-timestamp">—</div>
+          </div>
+
+          <div class="section" style="border: 1px solid var(--hairline);">
+            <div class="section-head"><span>INJECT MANUAL READING</span></div>
+            <div class="section-body">
+              <div class="ingest-row">
+                <input id="si-ingest-value" type="number" step="any" placeholder="value (e.g. 510)" />
+                <input id="si-ingest-source" type="text" value="manual" />
+                <button class="btn primary" id="si-ingest-btn" type="button">▶ Inject</button>
+              </div>
+              <p class="helper-text" style="margin-top: 6px;">
+                POSTs <span class="mono">/sensors/ingest</span> with this value as if a field instrument sent it.
+                Crosses warning / danger bands trigger the same anomaly path
+                (banner + Safety Supervisor advisory + audit entry).
+              </p>
+              <p class="helper-text" id="si-ingest-status" style="margin-top: 4px;"></p>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-head" style="border: 1px solid var(--hairline); border-bottom: 0; padding: 4px 10px;"><span>RECENT READINGS</span></div>
+            <div class="sensor-recent" id="si-recent"><div class="empty">No readings yet.</div></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn subtle" id="sensor-modal-cancel" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

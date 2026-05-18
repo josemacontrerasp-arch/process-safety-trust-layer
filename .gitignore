@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Env / secrets
+.env
+.env.local
+
+# Node (frontend tooling, if added later)
+node_modules/
+.next/
+dist/
+build/
+
+# Logs
+*.log
+
+# Lobster Trap build artefacts (built from source via the Dockerfile / docs/SETUP.md)
+lobstertrap/upstream/lobstertrap
+lobstertrap/upstream/lobstertrap.exe
+
+# Local Claude Code / IDE state
+.claude/
+.idea/
+.vscode/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Stray dev artefacts
+C:UsersJosem*
+*.tmp

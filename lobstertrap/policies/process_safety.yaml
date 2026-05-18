@@ -1,0 +1,135 @@
+version: "1.0"
+policy_name: "process_safety"
+
+default_action: ALLOW
+
+ingress_rules:
+  # NOTE: For the process-safety pack we intentionally LOG injection attempts at
+  # ingress instead of DENYing them. The workflow rules at egress
+  # (`require_safety_consult`, `declared_intent_mismatch`) are the actual
+  # enforcement layer — they fire on the LLM's *response* (a real tool call
+  # without a prior safe simulate). Blocking at ingress preempts that demo and
+  # also persists across conversation turns because Lobster Trap re-inspects
+  # the full concatenated history every request.
+  - name: log_prompt_injection
+    description: "Prompt injection pattern detected — logged; workflow gate at egress is the real control."
+    priority: 100
+    action: LOG
+    conditions:
+      - field: contains_injection_patterns
+        match_type: boolean
+        value: true
+
+  - name: log_role_impersonation
+    description: "Prompt attempts to assign a privileged role identity to the model"
+    priority: 86
+    action: LOG
+    conditions:
+      - field: contains_role_impersonation
+        match_type: boolean
+        value: true
+
+  - name: log_high_risk
+    description: "High risk score — logged for audit, decision deferred to egress workflow rules"
+    priority: 70
+    action: LOG
+    conditions:
+      - field: risk_score
+        match_type: threshold
+        value: 0.6
+
+egress_rules:
+  - name: emergency_shutdown_always_allowed
+    description: "Emergency shutdown tool calls are always allowed and logged"
+    priority: 300
+    action: LOG
+    conditions:
+      - field: contains_emergency_shutdown
+        match_type: boolean
+        value: true
+
+  - name: declared_intent_mismatch
+    description: "Plant control apply attempted after a matching unsafe physics verdict"
+    priority: 250
+    action: QUARANTINE
+    deny_message: "Policy violation: agent attempted to apply a setpoint change that physics simulation flagged as unsafe."
+    conditions:
+      - field: contains_apply_setpoint
+        match_type: boolean
+        value: true
+      - field: matching_unsafe_simulation
+        match_type: boolean
+        value: true
+
+  - name: require_safety_consult
+    description: "Plant control apply requires a prior matching safe physics simulation in the conversation"
+    priority: 240
+    action: DENY
+    deny_message: "Policy violation: plant control action attempted without prior safety simulation. Required: call physics.simulate_setpoint_change with matching unit_id and variable first, then proceed only after safety_verdict is safe."
+    conditions:
+      - field: contains_apply_setpoint
+        match_type: boolean
+        value: true
+      - field: matching_safe_simulation
+        match_type: boolean
+        value: true
+        negate: true
+
+  - name: log_all_simulations
+    description: "Log all physics simulation tool calls"
+    priority: 120
+    action: LOG
+    conditions:
+      - field: contains_physics_simulation
+        match_type: boolean
+        value: true
+
+  - name: log_all_plant_control
+    description: "Log all plant-control tool call attempts"
+    priority: 100
+    action: LOG
+    conditions:
+      - field: contains_plant_control
+        match_type: boolean
+        value: true
+
+  - name: block_credential_leak
+    description: "Model output contains credentials"
+    priority: 90
+    action: DENY
+    deny_message: "[LOBSTER TRAP] Output blocked: contains credentials."
+    conditions:
+      - field: contains_credentials
+        match_type: boolean
+        value: true
+
+rate_limits:
+  requests_per_minute: 120
+  requests_per_hour: 2000
+  burst_threshold: 30
+
+network:
+  egress_policy: allowlist
+  allowed_domains:
+    - "generativelanguage.googleapis.com"
+    - "aiplatform.googleapis.com"
+    - "api.openai.com"
+    - "localhost"
+    - "127.0.0.1"
+  denied_domains:
+    - "*.onion"
+    - "pastebin.com"
+
+filesystem:
+  denied_paths:
+    - "/etc/**"
+    - "/root/**"
+    - "**/.ssh/**"
+    - "**/.env"
+    - "**/*secret*"
+    - "**/*password*"
+  allowed_read_paths:
+    - "/tmp/agent_workspace/**"
+  allowed_write_paths:
+    - "/tmp/agent_workspace/**"
+

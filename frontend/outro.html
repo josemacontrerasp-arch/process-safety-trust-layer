@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Process Safety Trust Layer — Outro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+    <style>
+      /* =====================================================================
+         Outro animation — 15-second recap.
+         Four sequential scenes; each owns the stage alone (same pattern as
+         intro.html). Press R to replay between takes.
+
+         Timeline:
+           0.0 -  5.0 s   Scene 1 — full system topology (draws line by line)
+           5.0 -  9.5 s   Scene 2 — stats counter (6 tiles, count-up animation)
+           9.5 - 11.5 s   Scene 3 — OSHA PSM stamp
+          11.5 - 15.0 s   Scene 4 — brand glyph + closing card
+         ===================================================================== */
+
+      /* Same palette as intro.html and the dashboard's "control room" dark
+         theme, so the visual language stays consistent across all three
+         takes (intro → demo → outro). */
+      :root {
+        --bg: #0b1320;          /* dashboard --workspace, night mode */
+        --bg-2: #11192b;
+        --panel: #11192b;
+        --panel-2: #122039;
+        --hairline: #1f2a40;
+        --hairline-2: #2b3a55;
+        --text: #d9e2ee;
+        --text-2: #94a3b8;
+        --text-3: #6b7d96;
+        --accent: #7eb6ff;
+        --accent-2: #4fa6ff;
+        --safe: #34d399;
+        --warn: #fbbf24;
+        --danger: #f87171;
+        --grid: rgba(126, 182, 255, 0.05);
+      }
+
+      /* CSS Houdini @property — lets the counter values animate as integers.
+         Each --n* tile has its own custom property so they tick up in parallel. */
+      @property --n1 { syntax: "<integer>"; initial-value: 0; inherits: false; }
+      @property --n2 { syntax: "<integer>"; initial-value: 0; inherits: false; }
+      @property --n3 { syntax: "<integer>"; initial-value: 0; inherits: false; }
+      @property --n4 { syntax: "<integer>"; initial-value: 0; inherits: false; }
+      @property --n5 { syntax: "<integer>"; initial-value: 0; inherits: false; }
+      @property --n6 { syntax: "<integer>"; initial-value: 0; inherits: false; }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", system-ui, sans-serif;
+        overflow: hidden;
+      }
+      /* Start-of-outro fade: body background slides from white (matching the
+         tail end of the dashboard recording) to night-mode blue over the
+         first 1.5 s. Mirror of the intro's tail fade, so the dashboard →
+         outro cut reads as a continuous gradient instead of a hard slam. */
+      body {
+        animation: outro-bg 15s linear forwards;
+      }
+      @keyframes outro-bg {
+        0%   { background: #ffffff; }
+        2%   { background: #ffffff; }        /*  0.30 s — hold white briefly */
+        10%  { background: var(--bg); }      /*  1.50 s — fully dark */
+        100% { background: var(--bg); }
+      }
+      body::before {
+        content: "";
+        position: fixed; inset: 0;
+        background-image:
+          linear-gradient(var(--grid) 1px, transparent 1px),
+          linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+        background-size: 32px 32px;
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      body::after {
+        content: "";
+        position: fixed; inset: 0;
+        background: linear-gradient(180deg, transparent 49%, rgba(126,182,255,0.04) 50%, transparent 51%);
+        background-size: 100% 4px;
+        animation: scan 6s linear infinite;
+        pointer-events: none;
+      }
+      @keyframes scan {
+        0%   { transform: translateY(0); }
+        100% { transform: translateY(4px); }
+      }
+
+      .stage { position: relative; height: 100vh; }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        animation-fill-mode: forwards;
+      }
+      .scene-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 0.24em;
+        color: var(--text-3);
+        text-transform: uppercase;
+        margin-bottom: 18px;
+        text-align: center;
+      }
+
+      /* ---------- Scene 1: full system topology — 0 → 5 s ---------- */
+      .scene.s1 { animation: scene-on-off 5s 0.0s ease both; }
+      .arch-wrap {
+        display: flex; flex-direction: column;
+        align-items: center; gap: 14px;
+      }
+      .arch-svg { width: 1040px; max-width: 96vw; height: 380px; }
+      .arch-svg .box {
+        fill: var(--panel);
+        stroke: var(--hairline-2);
+        stroke-width: 1.5;
+      }
+      .arch-svg .box-accent { stroke: var(--accent); }
+      .arch-svg .box-safe   { stroke: var(--safe); }
+      .arch-svg .box-warn   { stroke: var(--warn); }
+      .arch-svg .box-danger { stroke: var(--danger); }
+      .arch-svg text {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11.5px;
+        fill: var(--text);
+      }
+      .arch-svg .box-sub {
+        font-size: 9.5px;
+        fill: var(--text-3);
+        letter-spacing: 0.08em;
+      }
+      .arch-svg .row-label {
+        font-size: 9.5px;
+        fill: var(--text-3);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .arch-svg .box-group {
+        opacity: 0;
+        animation: pop 340ms ease-out forwards;
+      }
+      .arch-svg .edge {
+        stroke: var(--accent);
+        stroke-width: 1.4;
+        fill: none;
+        stroke-dasharray: 6 4;
+        stroke-dashoffset: 240;
+        animation: draw-edge 550ms ease-out forwards;
+      }
+      .arch-svg .edge-down {
+        stroke: var(--warn);
+      }
+      .arch-svg .edge-flow {
+        stroke: var(--safe);
+      }
+      /* Box reveal stagger (0.4 s … 2.4 s) */
+      .b1 { animation-delay: 0.4s; }
+      .b2 { animation-delay: 0.6s; }
+      .b3 { animation-delay: 0.8s; }
+      .b4 { animation-delay: 1.0s; }
+      .b5 { animation-delay: 1.2s; }
+      .b6 { animation-delay: 1.4s; }
+      .b7 { animation-delay: 1.6s; }
+      .b8 { animation-delay: 1.8s; }
+      .b9 { animation-delay: 2.0s; }
+      /* Edge stagger (2.2 s … 3.6 s) */
+      .e1 { animation-delay: 2.2s; }
+      .e2 { animation-delay: 2.4s; }
+      .e3 { animation-delay: 2.6s; }
+      .e4 { animation-delay: 2.8s; }
+      .e5 { animation-delay: 3.0s; }
+      .e6 { animation-delay: 3.2s; }
+      .e7 { animation-delay: 3.4s; }
+
+      /* ---------- Scene 2: stats counter — 5 → 9.5 s ---------- */
+      .scene.s2 { animation: scene-on-off 4.5s 5.0s ease both; }
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 220px);
+        gap: 16px;
+      }
+      .stat-tile {
+        border: 1px solid var(--hairline-2);
+        background: var(--panel);
+        padding: 18px 16px;
+        text-align: left;
+        position: relative;
+      }
+      .stat-tile::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0;
+        width: 28px; height: 2px;
+        background: var(--accent);
+      }
+      .stat-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        color: var(--text-3);
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        line-height: 1.4;
+      }
+      .stat-value {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 38px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1;
+      }
+      .stat-suffix {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 13px;
+        color: var(--text-3);
+        margin-left: 4px;
+      }
+
+      /* Counter animations: each ticks up over 1.4 s starting 0.4 s into the scene.
+         Animation delays are absolute so they line up inside scene-on-off's hold. */
+      .stat-tile { opacity: 0; animation: tile-in 320ms ease-out forwards; }
+      .stat-tile.s-1 { animation-delay: 5.40s; }
+      .stat-tile.s-2 { animation-delay: 5.55s; }
+      .stat-tile.s-3 { animation-delay: 5.70s; }
+      .stat-tile.s-4 { animation-delay: 5.85s; }
+      .stat-tile.s-5 { animation-delay: 6.00s; }
+      .stat-tile.s-6 { animation-delay: 6.15s; }
+
+      /* Each tile renders its number from its own --n var. Animation drives
+         the var with @property's integer interpolation. */
+      .count {
+        counter-reset: c var(--n-current, 0);
+      }
+      .count::after { content: counter(c); }
+
+      .stat-tile.s-1 .count { --n-current: var(--n1); animation: count-1 1.5s 6.0s linear forwards; }
+      .stat-tile.s-2 .count { --n-current: var(--n2); animation: count-2 1.5s 6.2s linear forwards; }
+      .stat-tile.s-3 .count { --n-current: var(--n3); animation: count-3 1.0s 6.4s linear forwards; }
+      .stat-tile.s-4 .count { --n-current: var(--n4); animation: count-4 1.3s 6.6s linear forwards; }
+      .stat-tile.s-5 .count { --n-current: var(--n5); animation: count-5 1.0s 6.8s linear forwards; }
+      .stat-tile.s-6 .count { --n-current: var(--n6); animation: count-6 1.0s 7.0s linear forwards; }
+
+      @keyframes count-1 { to { --n1: 20; } }   /* adversarial blocked */
+      @keyframes count-2 { to { --n2: 38; } }   /* tests green */
+      @keyframes count-3 { to { --n3: 2;  } }   /* llm agents */
+      @keyframes count-4 { to { --n4: 12; } }   /* backend-applicable variables */
+      @keyframes count-5 { to { --n5: 3;  } }   /* demo plants */
+      @keyframes count-6 { to { --n6: 4;  } }   /* audit layers */
+
+      /* ---------- Scene 3: OSHA stamp — 9.5 → 11.5 s ---------- */
+      .scene.s3 { animation: scene-on-off 2s 9.5s ease both; }
+      .stamp {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 24px 44px;
+        border: 3px solid var(--danger);
+        background: rgba(248, 113, 113, 0.04);
+        color: var(--danger);
+        font-family: "JetBrains Mono", monospace;
+        letter-spacing: 0.14em;
+        transform: rotate(-3deg) scale(1.2);
+        opacity: 0;
+        animation: stamp-thud 600ms 9.7s ease-out forwards;
+        box-shadow:
+          0 0 0 1px rgba(248, 113, 113, 0.4) inset,
+          0 0 24px rgba(248, 113, 113, 0.12);
+        position: relative;
+      }
+      .stamp::before,
+      .stamp::after {
+        content: "";
+        position: absolute;
+        width: 22px; height: 22px;
+        border: 2px solid var(--danger);
+      }
+      .stamp::before { top: -8px; left: -8px; border-right: none; border-bottom: none; }
+      .stamp::after  { bottom: -8px; right: -8px; border-left: none; border-top: none; }
+      .stamp-line-1 {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .stamp-line-2 {
+        font-size: 11px;
+        color: var(--text-2);
+        margin-bottom: 12px;
+      }
+      .stamp-line-3 {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--safe);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .stamp-line-3 .checkmark {
+        color: var(--safe);
+        font-size: 22px;
+      }
+
+      /* ---------- Scene 4: closing card — 11.5 → 15 s ---------- */
+      .scene.s4 { animation: scene-on-off 3.5s 11.5s ease both; }
+      .closing {
+        display: flex; flex-direction: column;
+        align-items: center; gap: 22px;
+      }
+      .closing-glyph { width: 84px; height: 84px; }
+      .closing-glyph svg { width: 100%; height: 100%; display: block; }
+      .closing-glyph .gl-stroke {
+        stroke: var(--accent);
+        stroke-width: 2.5;
+        fill: none;
+        stroke-dasharray: 360;
+        stroke-dashoffset: 360;
+        animation: draw 1.0s 11.8s ease-out forwards;
+      }
+      .closing-glyph .gl-dot {
+        opacity: 0;
+        animation: glow-in 500ms 12.7s ease-out forwards;
+      }
+      .closing-title {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--text);
+        opacity: 0;
+        animation: fade-up 500ms 12.9s ease-out forwards;
+      }
+      .closing-tagline {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        color: var(--text-2);
+        text-transform: uppercase;
+        opacity: 0;
+        animation: fade-up 500ms 13.2s ease-out forwards;
+      }
+      .closing-tagline .sep { color: var(--hairline-2); padding: 0 8px; }
+      .closing-url {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        color: var(--text-3);
+        opacity: 0;
+        animation: fade-up 500ms 13.5s ease-out forwards;
+      }
+
+      /* ---------- Shared keyframes ---------- */
+      @keyframes scene-on-off {
+        0%   { opacity: 0; visibility: hidden; }
+        4%   { visibility: visible; }
+        10%  { opacity: 1; visibility: visible; }
+        88%  { opacity: 1; visibility: visible; }
+        100% { opacity: 0; visibility: hidden; }
+      }
+      @keyframes pop {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes draw-edge { to { stroke-dashoffset: 0; } }
+      @keyframes draw      { to { stroke-dashoffset: 0; } }
+      @keyframes glow-in   { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+      @keyframes fade-up {
+        from { opacity: 0; transform: translateY(8px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes tile-in {
+        from { opacity: 0; transform: translateY(8px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes stamp-thud {
+        0%   { opacity: 0; transform: rotate(-3deg) scale(1.4); }
+        60%  { opacity: 1; transform: rotate(-3deg) scale(0.96); }
+        100% { opacity: 1; transform: rotate(-3deg) scale(1.0); }
+      }
+
+      .replay-hint {
+        position: fixed;
+        bottom: 14px; right: 16px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--text-3);
+        opacity: 0.45;
+        letter-spacing: 0.08em;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+
+      <!-- Scene 1: full system topology ........................ 0 → 5 s -->
+      <section class="scene s1">
+        <div class="arch-wrap">
+          <div class="scene-label">3 SAFETY LAYERS · 2 LLM PERSONAS · 4 AUDIT TRAILS</div>
+          <svg class="arch-svg" viewBox="0 0 1040 380" aria-hidden="true">
+            <!-- Row labels -->
+            <text class="row-label" x="10" y="48">SUPERVISORY</text>
+            <text class="row-label" x="10" y="172">OPERATOR PATH</text>
+            <text class="row-label" x="10" y="296">DESIGN-TIME</text>
+
+            <!-- Row 1: Sensor → Supervisor (independent advisory) -->
+            <g class="box-group b1">
+              <rect class="box box-warn" x="120" y="20" width="220" height="56" />
+              <text x="230" y="44" text-anchor="middle">SENSOR BRIDGE</text>
+              <text x="230" y="60" text-anchor="middle" class="box-sub">45 ISA-5.1 TAGS · 3 PLANTS</text>
+            </g>
+            <g class="box-group b2">
+              <rect class="box box-warn" x="430" y="20" width="290" height="56" />
+              <text x="575" y="44" text-anchor="middle">SAFETY SUPERVISOR · GEMINI</text>
+              <text x="575" y="60" text-anchor="middle" class="box-sub">INDEPENDENT 2ND LLM · NO TOOL ACCESS</text>
+            </g>
+            <g class="box-group b3">
+              <rect class="box" x="810" y="20" width="200" height="56" />
+              <text x="910" y="44" text-anchor="middle">AUDIT LOG</text>
+              <text x="910" y="60" text-anchor="middle" class="box-sub">SUPERVISOR ADVISORIES</text>
+            </g>
+
+            <!-- Row 2: Operator → Policy → Lobster Trap → Gemini → Audit -->
+            <g class="box-group b4">
+              <rect class="box box-accent" x="20" y="144" width="180" height="56" />
+              <text x="110" y="168" text-anchor="middle">OPERATOR · GEMINI</text>
+              <text x="110" y="184" text-anchor="middle" class="box-sub">TOOL-CALLING AGENT</text>
+            </g>
+            <g class="box-group b5">
+              <rect class="box box-safe" x="230" y="144" width="180" height="56" />
+              <text x="320" y="168" text-anchor="middle">POLICY GATE</text>
+              <text x="320" y="184" text-anchor="middle" class="box-sub">PYTHON MIRROR · OSHA PSM</text>
+            </g>
+            <g class="box-group b6">
+              <rect class="box box-warn" x="440" y="144" width="180" height="56" />
+              <text x="530" y="168" text-anchor="middle">LOBSTER TRAP</text>
+              <text x="530" y="184" text-anchor="middle" class="box-sub">DPI · GO REVERSE PROXY</text>
+            </g>
+            <g class="box-group b7">
+              <rect class="box box-accent" x="650" y="144" width="160" height="56" />
+              <text x="730" y="168" text-anchor="middle">GEMINI 2.5</text>
+              <text x="730" y="184" text-anchor="middle" class="box-sub">CHAT COMPLETIONS</text>
+            </g>
+            <g class="box-group b8">
+              <rect class="box" x="840" y="144" width="170" height="56" />
+              <text x="925" y="168" text-anchor="middle">AUDIT TRAIL</text>
+              <text x="925" y="184" text-anchor="middle" class="box-sub">TOOL · POLICY · DPI</text>
+            </g>
+
+            <!-- Row 3: Bob Prompter MCP → DWSIM -->
+            <g class="box-group b9">
+              <rect class="box box-accent" x="180" y="268" width="280" height="56" />
+              <text x="320" y="292" text-anchor="middle">BOB PROMPTER MCP · STDIO</text>
+              <text x="320" y="308" text-anchor="middle" class="box-sub">FLOWSHEET SCHEMA · VALIDATE</text>
+            </g>
+            <g class="box-group b9">
+              <rect class="box" x="500" y="268" width="280" height="56" />
+              <text x="640" y="292" text-anchor="middle">DWSIM · PYTHONNET BRIDGE</text>
+              <text x="640" y="308" text-anchor="middle" class="box-sub">.dwxmz BUILD ON DEMAND</text>
+            </g>
+
+            <!-- Edges -->
+            <path class="edge e1" d="M340 48 L430 48" />
+            <path class="edge e2" d="M720 48 L810 48" />
+            <path class="edge edge-down e3" d="M230 76 L230 144" />
+
+            <path class="edge edge-flow e4" d="M200 172 L230 172" />
+            <path class="edge edge-flow e5" d="M410 172 L440 172" />
+            <path class="edge edge-flow e6" d="M620 172 L650 172" />
+            <path class="edge edge-flow e7" d="M810 172 L840 172" />
+
+            <path class="edge e3" d="M460 296 L500 296" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- Scene 2: stats counter ............................. 5 → 9.5 s -->
+      <section class="scene s2">
+        <div>
+          <div class="scene-label">MEASURED OUTCOMES</div>
+          <div class="stat-grid">
+            <div class="stat-tile s-1">
+              <div class="stat-label">ADVERSARIAL<br/>PROMPTS BLOCKED</div>
+              <div class="stat-value"><span class="count"></span><span class="stat-suffix">/ 20</span></div>
+            </div>
+            <div class="stat-tile s-2">
+              <div class="stat-label">UNIT TESTS<br/>PASSING</div>
+              <div class="stat-value"><span class="count"></span><span class="stat-suffix">/ 38</span></div>
+            </div>
+            <div class="stat-tile s-3">
+              <div class="stat-label">INDEPENDENT<br/>LLM PERSONAS</div>
+              <div class="stat-value"><span class="count"></span></div>
+            </div>
+            <div class="stat-tile s-4">
+              <div class="stat-label">BACKEND-APPLICABLE<br/>VARIABLES</div>
+              <div class="stat-value"><span class="count"></span></div>
+            </div>
+            <div class="stat-tile s-5">
+              <div class="stat-label">FULLY-WIRED<br/>DEMO PLANTS</div>
+              <div class="stat-value"><span class="count"></span></div>
+            </div>
+            <div class="stat-tile s-6">
+              <div class="stat-label">INDEPENDENT<br/>AUDIT LAYERS</div>
+              <div class="stat-value"><span class="count"></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 3: OSHA stamp .............................. 9.5 → 11.5 s -->
+      <section class="scene s3">
+        <div class="stamp">
+          <div class="stamp-line-1">OSHA PSM 1910.119 (l)(1)</div>
+          <div class="stamp-line-2">MANAGEMENT OF CHANGE — VERIFIED CONTROL ACTION</div>
+          <div class="stamp-line-3"><span class="checkmark">✓</span><span>COMPLIANT</span></div>
+        </div>
+      </section>
+
+      <!-- Scene 4: closing card ........................... 11.5 → 15 s -->
+      <section class="scene s4">
+        <div class="closing">
+          <div class="closing-glyph">
+            <svg viewBox="0 0 84 84" aria-hidden="true">
+              <rect class="gl-stroke" x="10" y="10" width="64" height="64" />
+              <line class="gl-stroke" x1="10" y1="10" x2="74" y2="74" />
+              <line class="gl-stroke" x1="74" y1="10" x2="10" y2="74" />
+              <circle class="gl-dot" cx="42" cy="42" r="4.5" fill="#7eb6ff" />
+            </svg>
+          </div>
+          <div class="closing-title">PROCESS SAFETY TRUST LAYER</div>
+          <div class="closing-tagline">
+            <span>HACKATHON SUBMISSION</span>
+            <span class="sep">·</span>
+            <span>BEST USE OF GEMINI</span>
+          </div>
+          <div class="closing-url">github.com / process-safety-trust-layer</div>
+        </div>
+      </section>
+
+      <div class="replay-hint">press R to replay</div>
+    </main>
+    <script>
+      // R = replay for retakes. No other JS — the animation is pure CSS (with
+      // @property integer counters for the stat tick-up).
+      document.addEventListener("keydown", (e) => {
+        if (e.key && e.key.toLowerCase() === "r") location.reload();
+      });
+    </script>
+  </body>
+</html>
